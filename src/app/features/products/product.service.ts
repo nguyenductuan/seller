@@ -61,19 +61,19 @@ export class ProductService {
   }
 
   create(request: CreateProductRequest): Observable<void> {
-    return this.http.post<ProductMutationResponse>(`${this.endpoint}/addproduct`, request).pipe(
+    return this.http.post<ProductMutationResponse>(`${this.endpoint}/addProduct`, request).pipe(
       map(response => this.assertApiSuccess(response))
     );
   }
 
   update(id: string, request: CreateProductRequest): Observable<void> {
-    return this.http.put<ProductMutationResponse>(`${this.endpoint}/editproduct/${this.toId(id)}`, request).pipe(
+    return this.http.put<ProductMutationResponse>(`${this.endpoint}/editProduct/${this.toId(id)}`, request).pipe(
       map(response => this.assertApiSuccess(response))
     );
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<ProductMutationResponse>(`${this.endpoint}/deleteproduct/${this.toId(id)}`).pipe(
+    return this.http.delete<ProductMutationResponse>(`${this.endpoint}/deleteProduct/${this.toId(id)}`).pipe(
       map(response => this.assertApiSuccess(response))
     );
   }

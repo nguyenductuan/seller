@@ -13,12 +13,12 @@ export interface ProductSku {
   sku_code: string;
   price: number;
   stock: number;
-  weight_gram: number | string;
-  length_cm: number | string;
-  width_cm: number | string;
-  height_cm: number | string;
+  weight_gram: string;
+  length_cm: string;
+  width_cm: string;
+  height_cm: string;
   status: string;
-  attrIndex?: number | null;
+  attrIndex?: string;
   typeProductIndex?: number | null;
 }
 
@@ -79,8 +79,6 @@ export interface ProductApiItem {
 export interface CreateProductRequest {
   name: string;
   description?: string;
-  productPrice?: string;
-  productimage?: string;
   stock?: number;
   images?: ProductImage[];
   medias?: ProductImage[];

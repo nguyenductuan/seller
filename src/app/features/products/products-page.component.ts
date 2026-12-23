@@ -312,19 +312,17 @@ export class ProductsPageComponent implements OnInit {
       sku_code: row.code,
       price: Number(row.price) || 0,
       stock: Number(row.stock) || 0,
-      weight_gram: Number(row.weight) || 0,
-      length_cm: Number(row.length) || 0,
-      width_cm: Number(row.width) || 0,
-      height_cm: Number(row.height) || 0,
+      weight_gram: String(row.weight ?? ''),
+      length_cm: String(row.length ?? ''),
+      width_cm: String(row.width ?? ''),
+      height_cm: String(row.height ?? ''),
       status: row.active ? 'ACTIVE' : 'INACTIVE',
-      attrIndex: row.attrIndex,
+      attrIndex: row.attrIndex !== null ? String(row.attrIndex) : '',
       typeProductIndex: row.typeProductIndex
     }));
     return {
       name,
       description: this.createForm.description.trim(),
-      productPrice: String(this.createForm.price),
-      productimage: images[0]?.url ?? '',
       stock: Number(this.createForm.stock) || 0,
       images,
       medias: media,
@@ -333,7 +331,7 @@ export class ProductsPageComponent implements OnInit {
       type_products: typeProducts,
       type_products_name: attributeGroups[1]?.name ?? '',
       skus,
-      status: 'PENDING_APPROVAL'
+      status: 'PENDING'
     };
   }
 
@@ -344,6 +342,7 @@ export class ProductsPageComponent implements OnInit {
     return {
       name,
       description: product.description,
+      stock: Number(api.stock ?? product.stock) || 0,
       images: product.images,
       medias: product.medias,
       attributes: api.jsonAttributes ?? api.attributes ?? [],
