@@ -1,0 +1,29 @@
+<section class="warehouse-page">
+  <h1>Danh sách địa chỉ kho</h1>
+  <section class="warehouse-search-panel">
+    <h2>Thông tin tìm kiếm</h2>
+    <div class="warehouse-filter-grid">
+      <label class="warehouse-field"><span>Tỉnh/Thành phố</span><select [(ngModel)]="city" (ngModelChange)="ward = ''"><option value="">Chọn tỉnh/thành phố</option><option *ngFor="let item of cities" [value]="item">{{ item }}</option></select></label>
+      <label class="warehouse-field"><span>Phường/Xã</span><select [(ngModel)]="ward"><option value="">Chọn phường/xã</option><option *ngFor="let item of wards" [value]="item">{{ item }}</option></select></label>
+      <label class="warehouse-field"><span>Số điện thoại</span><input [(ngModel)]="phone" placeholder="Nhập số điện thoại" /></label>
+      <label class="warehouse-field"><span>Họ tên</span><input [(ngModel)]="manager" placeholder="Nhập họ tên" /></label>
+    </div>
+    <div class="warehouse-search-actions"><button class="button button-primary">Áp dụng</button><button class="button button-add" (click)="open()">Thêm mới địa chỉ kho</button></div>
+  </section>
+  <section class="warehouse-list-panel">
+    <p class="warehouse-total">Tổng số {{ warehouses.length }} địa chỉ</p>
+    <div class="warehouse-card-grid">
+      <article class="warehouse-card" *ngFor="let item of filteredWarehouses">
+        <header class="warehouse-card-header"><span class="warehouse-home">⌂</span><strong>{{ item.name }}</strong><span *ngIf="item.isDefault" class="warehouse-default-tag">Địa chỉ mặc định</span><div class="warehouse-card-actions"><button title="Chỉnh sửa địa chỉ kho" (click)="open(item)">↗</button><button title="Đặt làm địa chỉ mặc định" (click)="setDefault(item)">•••</button></div></header>
+        <div class="warehouse-card-details"><p><span class="warehouse-detail-icon">♟</span>{{ item.manager }}</p><p><span class="warehouse-detail-icon">☎</span>{{ item.phone }}</p><p><span class="warehouse-detail-icon">♦</span>{{ item.address }}</p></div>
+      </article>
+      <div *ngIf="!filteredWarehouses.length" class="warehouse-empty">Không tìm thấy địa chỉ kho phù hợp.</div>
+    </div>
+    <div class="warehouse-pagination"><label>Hiển thị <select aria-label="Số địa chỉ trên mỗi trang"><option>10</option><option>20</option><option>50</option></select> bản ghi</label><div><button disabled>‹</button><button class="warehouse-page-current">1</button><button disabled>›</button></div></div>
+  </section>
+</section>
+<div class="modal-backdrop" *ngIf="modalOpen" (click)="close()"><section class="product-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+  <header class="modal-header"><div><span class="modal-eyebrow">ĐỊA CHỈ KHO</span><h2>{{ editingId ? 'Chỉnh sửa địa chỉ kho' : 'Thêm mới địa chỉ kho' }}</h2></div><button class="modal-close" (click)="close()">×</button></header>
+  <div class="modal-body"><label class="modal-field"><span>Tên kho <b>*</b></span><input [(ngModel)]="draft.name" /></label><label class="modal-field"><span>Họ tên <b>*</b></span><input [(ngModel)]="draft.manager" /></label><label class="modal-field"><span>Số điện thoại <b>*</b></span><input [(ngModel)]="draft.phone" /></label><div class="modal-fields-row"><label class="modal-field"><span>Tỉnh/Thành phố</span><select [(ngModel)]="draft.city"><option value="">Chọn tỉnh/thành phố</option><option *ngFor="let item of cities" [value]="item">{{ item }}</option></select></label><label class="modal-field"><span>Phường/Xã</span><select [(ngModel)]="draft.ward"><option value="">Chọn phường/xã</option><option *ngFor="let item of wards" [value]="item">{{ item }}</option></select></label></div><label class="modal-field"><span>Địa chỉ chi tiết <b>*</b></span><input [(ngModel)]="draft.address" /></label><label class="warehouse-default-checkbox"><input type="checkbox" [(ngModel)]="draft.isDefault" /> Đặt làm địa chỉ mặc định</label></div>
+  <footer class="modal-footer"><button class="button button-cancel" (click)="close()">Hủy</button><button class="button button-add" [disabled]="!draft.name.trim() || !draft.manager.trim() || !draft.phone.trim() || !draft.address.trim()" (click)="save()">Lưu địa chỉ</button></footer>
+</section></div>

@@ -1,0 +1,85 @@
+<ng-container *ngIf="selectedOrder as detail; else orderList">
+  <section class="order-detail-page">
+    <button class="order-detail-back" type="button" (click)="backToOrders()">‹ <span>Chi tiết đơn</span> <strong>"{{ detail.id }}"</strong></button>
+    <div class="order-detail-summary">
+      <section class="order-detail-card order-progress-card">
+        <div class="order-detail-status">Trạng thái: <span class="order-status-badge" [ngClass]="{'status-cancelled':detail.status==='Đã huỷ','status-delivered':detail.status==='Đã giao hàng','status-preparing':detail.status==='Chờ chuẩn bị hàng','status-shipping':detail.status==='Đang giao hàng','status-waiting':detail.status==='Chờ giao hàng','status-unpaid':detail.status==='Chờ thanh toán','status-returned':detail.status==='Trả hàng','status-completed':detail.status==='Đã hoàn thành'}">{{ detail.status }}</span></div>
+        <div class="order-progress">
+          <div class="order-progress-step" *ngFor="let step of ['Chờ thanh toán', 'Chờ giao hàng', 'Đang giao hàng', 'Đã giao hàng', 'Đã hoàn thành']; let i = index" [class.is-done]="i <= orderProgressIndex">
+            <span class="order-progress-dot">{{ i + 1 }}</span><span>{{ step }}</span>
+          </div>
+        </div>
+      </section>
+      <section class="order-detail-card shipping-info-card">
+        <h2>Thông tin giao hàng</h2>
+        <p><strong>{{ detail.shippingRecipient || detail.customer }}</strong><span>{{ detail.shippingPhone || '--' }}</span></p>
+        <p class="muted">{{ detail.shippingAddress || 'Chưa có địa chỉ giao hàng' }}</p>
+        <h2>Thông tin vận chuyển</h2>
+        <p>{{ detail.carrier || '--' }}</p>
+        <p>{{ detail.pickupLocation || 'Lấy hàng tại kho: --' }}</p>
+        <p *ngIf="detail.shippingCode !== '-'">Mã vận chuyển: {{ detail.shippingCode }}</p>
+      </section>
+    </div>
+
+    <section class="order-detail-card order-items-card">
+      <div class="order-detail-section-heading">
+        <h2>Thông tin đơn hàng</h2>
+        <div class="order-created-info">Tạo đơn lúc {{ formatDate(detail.createdAt) }}<strong>{{ detail.quantity }} sản phẩm</strong></div>
+      </div>
+      <div class="order-detail-product-heading"><span>Sản phẩm</span><span>Đơn giá</span><span>Số lượng</span><span>Thành tiền</span></div>
+      <div class="order-detail-product">
+        <div class="order-detail-product-name"><span class="order-product-thumb">{{ detail.image }}</span><span><strong>{{ detail.product }}</strong><small>{{ detail.variant }}</small></span></div>
+        <span>{{ formatMoney(detail.total / detail.quantity) }}</span><span>{{ detail.quantity }}</span><strong>{{ formatMoney(detail.total) }}</strong>
+      </div>
+      <div class="order-finance">
+        <div class="order-finance-group"><h3>Doanh thu đơn hàng</h3><div class="order-finance-values">
+          <p><span>Tổng tiền hàng:</span><span>{{ formatMoney(detail.total) }}</span></p>
+          <p><span>Phí chiết khấu sàn:</span><span>{{ formatMoney(detail.sellerDiscount || 0) }}</span></p>
+          <p><span>Phí vận chuyển người bán trả:</span><span>{{ formatMoney(detail.sellerShippingFee || 0) }}</span></p>
+          <p><span>Phí dịch vụ:</span><span>{{ formatMoney(detail.serviceFee || 0) }}</span></p>
+          <p class="order-finance-total"><span>Doanh thu ước tính:</span><strong>{{ formatMoney(detail.total - (detail.sellerDiscount || 0) - (detail.sellerShippingFee || 0) - (detail.serviceFee || 0)) }}</strong></p>
+        </div></div>
+        <div class="order-finance-group"><h3>Thanh toán của người mua</h3><div class="order-finance-values">
+          <p><span>Tổng tiền hàng:</span><span>{{ formatMoney(detail.total) }}</span></p>
+          <p><span>Phí vận chuyển:</span><span>{{ formatMoney(detail.buyerShippingFee || 0) }}</span></p>
+          <p><span>Phí chuyển:</span><span>{{ formatMoney(detail.buyerVoucher || 0) }}</span></p>
+          <p class="order-finance-total"><span>Tổng tiền đơn hàng:</span><strong>{{ formatMoney(detail.total + (detail.buyerShippingFee || 0) - (detail.buyerVoucher || 0)) }}</strong></p>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="order-detail-card order-history-card">
+      <h2>Hành trình đơn hàng</h2>
+      <div class="order-history-event"><span class="order-history-time">{{ formatDate(detail.createdAt) }}</span><span class="order-history-check">✓</span><span>Khách hàng tạo đơn trên hệ thống F2C, đơn hàng {{ detail.status === 'Đã hoàn thành' ? 'đã hoàn thành' : 'đang ở trạng thái ' + detail.status.toLocaleLowerCase('vi') }}</span></div>
+    </section>
+  </section>
+</ng-container>
+
+<ng-template #orderList>
+  <section class="products-card orders-page">
+    <div class="order-tabbar"><div class="order-tabs" role="tablist" aria-label="Lọc theo trạng thái đơn hàng"><button *ngFor="let tab of tabs" class="order-tab" [class.current]="activeTab === tab.label" (click)="setTab(tab.label)">{{ tab.label }} ({{ tab.count }})</button></div>
+      <div class="order-toolbar-actions"><button class="button order-export" (click)="exportCsv()">Xuất excel</button><button class="button order-report">Lịch sử xuất báo cáo</button></div>
+    </div>
+    <div class="order-filters">
+      <label class="filter-group order-status"><span>Lọc theo</span><select [(ngModel)]="statusFilter"><option value="">Chọn để lọc</option><option *ngFor="let status of statuses" [value]="status">{{ status }}</option></select></label>
+      <label class="filter-group order-search"><span>Tìm kiếm</span><div class="order-search-input"><input [(ngModel)]="keyword" placeholder="Nhập để lọc" /><span>⌕</span></div></label>
+      <div class="filter-group order-date"><span>Thời gian</span><div class="date-range"><input type="date" aria-label="Từ ngày" [(ngModel)]="fromDate" /><span class="date-arrow">→</span><input type="date" aria-label="Đến ngày" [(ngModel)]="toDate" /></div></div>
+      <div class="order-filter-actions"><button class="button button-primary" (click)="applyFilters()">Áp dụng</button><button class="button order-reset" (click)="resetFilters()">Đặt lại</button></div>
+    </div>
+    <p class="filter-feedback" *ngIf="applied">Tìm thấy {{ filteredOrders.length }} đơn hàng phù hợp.</p>
+    <div class="table-viewport order-table-viewport"><table class="order-table">
+      <thead><tr><th class="order-check"><input type="checkbox" [checked]="allSelected" (change)="toggleAll($any($event.target).checked)" aria-label="Chọn tất cả" /></th><th class="order-product-heading">Sản phẩm</th><th class="order-qty-heading">Số lượng</th><th class="order-total-heading">Tổng tiền đơn hàng</th><th class="order-shipping-heading">Mã vận chuyển</th><th class="order-created-heading">Ngày tạo</th><th class="order-request-heading">Mã yêu cầu</th><th class="order-reason-heading">Lý do</th><th class="order-requested-heading">Thời gian yêu cầu</th><th class="order-status-heading">Trạng thái</th><th class="order-state-heading">Trạng thái đơn hàng</th><th class="order-refund-heading">Trạng thái hoàn tiền</th><th class="order-dispute-heading">Số lần khiếu nại</th><th class="order-action-heading">Thao tác</th></tr></thead>
+      <tbody>
+        <ng-container *ngFor="let order of filteredOrders">
+          <tr><td class="order-check customer-check"><input type="checkbox" [checked]="selectedIds.has(order.id)" (change)="toggleOne(order.id, $any($event.target).checked)" [attr.aria-label]="'Chọn đơn hàng ' + order.id" /></td><td class="customer-cell" colspan="13"><span class="customer-avatar">F2</span><strong>{{ order.customer }}</strong></td></tr>
+          <tr class="order-product-row"><td class="order-check"></td><td><div class="order-product-cell"><span class="order-product-thumb">{{ order.image }}</span><div class="order-product-info"><strong>{{ order.product }}</strong><span>{{ order.variant }}</span></div></div></td><td class="order-centered">{{ order.quantity }}</td><td class="order-centered order-money">{{ formatMoney(order.total) }}</td><td class="order-centered order-shipping">{{ order.shippingCode }}</td><td class="order-date-cell"><span>{{ formatDate(order.createdAt).split(' ')[1] }}</span><span>{{ formatDate(order.createdAt).split(' ')[0] }}</span></td><td class="order-centered order-request">{{ order.requestCode }}</td><td class="order-centered">{{ order.reason }}</td><td class="order-centered order-requested">{{ order.requestedAt }}</td>
+            <td class="order-centered"><span class="order-status-badge" [ngClass]="{'status-cancelled':order.status==='Đã huỷ','status-delivered':order.status==='Đã giao hàng','status-preparing':order.status==='Chờ chuẩn bị hàng','status-shipping':order.status==='Đang giao hàng','status-waiting':order.status==='Chờ giao hàng','status-unpaid':order.status==='Chờ thanh toán','status-returned':order.status==='Trả hàng','status-completed':order.status==='Đã hoàn thành'}">{{ order.status }}</span></td>
+            <td class="order-centered"><span *ngIf="order.orderStatus !== '--'" class="order-shipment-badge">{{ order.orderStatus }}</span><span *ngIf="order.orderStatus === '--'">--</span></td><td class="order-centered order-refund">{{ order.refundStatus }}</td><td class="order-centered">{{ order.disputeCount || '--' }}</td>
+            <td class="order-centered order-action-cell"><button class="order-action-trigger" type="button" title="Xem chi tiết" [attr.aria-label]="'Xem chi tiết đơn hàng ' + order.id" (click)="showOrderDetails(order)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></button></td>
+          </tr>
+        </ng-container>
+        <tr *ngIf="!filteredOrders.length"><td colspan="14" class="empty-state">Không tìm thấy đơn hàng phù hợp.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</ng-template>
