@@ -1,0 +1,129 @@
+<ng-container *ngIf="creating; else campaignList">
+  <section class="campaign-create-page">
+    <header class="campaign-create-heading">
+      <button type="button" class="campaign-back-button" (click)="cancelCreate()">‹ Danh sách chiến dịch</button>
+      <h1>{{ editingCampaignId ? 'Chỉnh sửa chiến dịch' : 'Tạo mới chiến dịch' }}</h1>
+      <p>Thiết lập thông tin và chọn SKU tham gia chiến dịch.</p>
+    </header>
+
+    <section class="campaign-create-card">
+      <h2>Thông tin chiến dịch</h2>
+      <div class="campaign-create-fields">
+        <label><span>Tên chiến dịch <b>*</b></span><input maxlength="100" [(ngModel)]="campaignName" placeholder="Nhập tên chiến dịch" /></label>
+        <label><span>Thời gian bắt đầu <b>*</b></span><input type="datetime-local" [(ngModel)]="campaignStart" /></label>
+        <label><span>Thời gian kết thúc <b>*</b></span><input type="datetime-local" [(ngModel)]="campaignEnd" /></label>
+        <label class="campaign-description-field"><span>Mô tả chiến dịch</span><textarea rows="4" maxlength="2000" [(ngModel)]="campaignDescription" placeholder="Nhập mô tả chiến dịch"></textarea></label>
+      </div>
+    </section>
+
+    <section class="campaign-create-card campaign-pricing-card">
+      <header><span class="campaign-pricing-icon">₫</span><h2>Cấu hình giá Campaign</h2></header>
+      <div class="campaign-discount-layout">
+        <label class="campaign-discount-field"><span>Giảm giá (%) <b>*</b></span><div><input type="number" min="0" max="100" step="0.01" required [(ngModel)]="discountPercent" /><span>%</span></div></label>
+        <div class="campaign-price-example">Ví dụ: Giá gốc: <strong>{{ examplePrice | number }} đ</strong> → Giá Campaign: <strong>{{ campaignPrice(examplePrice) | number }} đ</strong></div>
+      </div>
+      <small class="campaign-pricing-hint">* Giá sau giảm theo từng SKU được hiển thị trong bảng bên dưới.</small>
+    </section>
+
+    <section class="campaign-create-card campaign-products-card">
+      <div class="campaign-products-heading">
+        <div><h2>Sản phẩm tham gia</h2><p>Thêm nhiều sản phẩm và chọn SKU, số lượng áp dụng cho từng sản phẩm.</p></div>
+        <button type="button" class="button campaign-add-product" (click)="openProductPicker()">＋ Thêm sản phẩm</button>
+      </div>
+
+      <div *ngIf="!campaignProducts.length" class="campaign-products-empty">Chưa có sản phẩm. Hãy thêm sản phẩm vào chiến dịch.</div>
+      <article class="campaign-product-card" *ngFor="let campaignProduct of campaignProducts">
+        <header class="campaign-product-card-heading">
+          <div class="campaign-product-ident">
+            <img *ngIf="campaignProduct.product.imageUrl" [src]="campaignProduct.product.imageUrl" [alt]="campaignProduct.product.name" />
+            <span *ngIf="!campaignProduct.product.imageUrl" class="campaign-product-fallback">📦</span>
+            <div><strong>{{ campaignProduct.product.name }}</strong><small>{{ campaignProduct.product.skuCount }} SKU · Tồn kho {{ campaignProduct.product.stock | number }}</small></div>
+          </div>
+          <button type="button" class="campaign-remove-product" (click)="removeCampaignProduct(campaignProduct.product.id)">Xóa sản phẩm</button>
+        </header>
+        <div *ngIf="!campaignProduct.skus.length" class="campaign-product-empty">Sản phẩm này chưa có SKU để tham gia chiến dịch.</div>
+        <div *ngIf="campaignProduct.skus.length" class="campaign-sku-viewport">
+          <table class="campaign-sku-table">
+            <thead><tr><th>SKU</th><th>Phân loại</th><th>Giá gốc</th><th>Giá Campaign</th><th>Tồn kho hiện tại</th><th>Tham gia</th><th>Số lượng áp dụng</th></tr></thead>
+            <tbody><tr *ngFor="let skuDraft of campaignProduct.skus">
+              <td><code>{{ skuDraft.sku.sku_code }}</code></td>
+              <td>{{ skuVariant(skuDraft.sku) }}</td>
+              <td>{{ skuDraft.sku.price | number }} đ</td>
+              <td class="campaign-discounted-price">{{ campaignPrice(skuDraft.sku.price) | number }} đ</td>
+              <td>{{ skuDraft.sku.stock | number }}</td>
+              <td><input type="checkbox" [(ngModel)]="skuDraft.included" [attr.aria-label]="'Cho SKU ' + skuDraft.sku.sku_code + ' tham gia'" /></td>
+              <td><input class="campaign-quantity-input" type="number" min="1" [max]="skuDraft.sku.stock" [disabled]="!skuDraft.included" [(ngModel)]="skuDraft.quantity" [attr.aria-label]="'Số lượng áp dụng cho SKU ' + skuDraft.sku.sku_code" /></td>
+            </tr></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <p *ngIf="createError" class="campaign-create-error" role="alert">{{ createError }}</p>
+    <footer class="campaign-create-footer">
+      <button type="button" class="button campaign-cancel-create" (click)="cancelCreate()">Hủy</button>
+      <button type="button" class="button campaign-save-create" [disabled]="saving" (click)="saveCampaign()">{{ saving ? 'Đang lưu...' : editingCampaignId ? 'Lưu thay đổi' : 'Tạo chiến dịch' }}</button>
+    </footer>
+  </section>
+</ng-container>
+
+<ng-template #campaignList>
+  <section class="campaign-page">
+    <header class="campaign-page-heading"><h1>Danh sách chiến dịch</h1></header>
+    <div class="campaign-toolbar">
+      <label class="campaign-search"><input [(ngModel)]="keyword" placeholder="Tìm kiếm chiến dịch" aria-label="Tìm kiếm chiến dịch" /><span>⌕</span></label>
+      <label class="campaign-status-filter"><select [(ngModel)]="status" aria-label="Lọc trạng thái chiến dịch"><option value="">Trạng thái</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option></select></label>
+      <div class="campaign-toolbar-actions"><button class="button campaign-create" (click)="openCreate()"><span>＋</span> Thêm chiến dịch</button></div>
+    </div>
+    <p *ngIf="createError" class="campaign-create-error" role="alert">{{ createError }}</p>
+    <div class="table-viewport campaign-table-viewport"><table class="campaign-table">
+      <thead><tr><th class="campaign-name-heading">Tên chiến dịch</th><th class="campaign-date-heading">Thời gian bắt đầu</th><th class="campaign-date-heading">Thời gian kết thúc</th><th class="campaign-status-heading">Trạng thái</th><th class="campaign-action-heading">Thao tác</th></tr></thead>
+      <tbody><tr *ngFor="let campaign of filteredCampaigns"><td class="campaign-name">{{ campaign.name }}</td><td>{{ campaign.startAt }}</td><td>{{ campaign.endAt }}</td><td><span class="campaign-status-pill" [ngClass]="{'campaign-running':campaign.status==='Đang diễn ra','campaign-draft':campaign.status==='Lưu nháp','campaign-ended':campaign.status==='Đã kết thúc'}">{{ campaign.status }}</span></td><td class="campaign-action"><div class="campaign-action-buttons">
+        <button type="button" title="Xem chi tiết" aria-label="Xem chi tiết chiến dịch" (click)="viewCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></button>
+        <button type="button" title="Sửa chiến dịch" aria-label="Sửa chiến dịch" (click)="editCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.2 5.1 4.7 4.7M4 20l4.1-.9L19.5 7.7a2.5 2.5 0 0 0-3.5-3.5L4.9 15.3 4 20Z"></path><path d="M13 20h7"></path></svg></button>
+        <button *ngIf="campaign.status !== 'Đã kết thúc'" type="button" class="campaign-end-action" title="Kết thúc chiến dịch" aria-label="Kết thúc chiến dịch" (click)="endCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg></button>
+        <button type="button" class="campaign-delete-action" title="Xóa chiến dịch" aria-label="Xóa chiến dịch" (click)="deleteCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg></button>
+      </div></td></tr><tr *ngIf="!filteredCampaigns.length"><td colspan="5" class="empty-state">Không tìm thấy chiến dịch phù hợp.</td></tr></tbody>
+    </table></div>
+    <div class="campaign-pagination"><span>Hiển thị {{ filteredCampaigns.length ? 1 : 0 }}-{{ filteredCampaigns.length }} trên 647 chiến dịch</span><button disabled>‹ Trước</button><button class="campaign-page-number">1</button><button class="campaign-page-number">2</button><button class="campaign-page-number">3</button><button class="campaign-page-number">4</button><button class="campaign-page-number">5</button><span>…</span><button class="campaign-page-number">65</button><button>Tiếp &gt;</button></div>
+  </section>
+</ng-template>
+
+<div class="campaign-picker-backdrop" *ngIf="productPickerOpen" (click)="productPickerOpen = false">
+  <section class="campaign-picker" role="dialog" aria-modal="true" aria-labelledby="campaign-picker-title" (click)="$event.stopPropagation()">
+    <header><div><h2 id="campaign-picker-title">Thêm sản phẩm vào chiến dịch</h2><p>Chọn một hoặc nhiều sản phẩm.</p></div><button type="button" aria-label="Đóng" (click)="productPickerOpen = false">×</button></header>
+    <div class="campaign-picker-search"><input [(ngModel)]="productKeyword" placeholder="Tìm theo tên hoặc mã sản phẩm" (keyup.enter)="searchProducts()" /><button type="button" class="button" (click)="searchProducts()">Tìm kiếm</button></div>
+    <p *ngIf="productLoading" class="campaign-picker-message">Đang tải sản phẩm...</p>
+    <p *ngIf="productError" class="campaign-create-error" role="alert">{{ productError }}</p>
+    <div class="campaign-picker-list" *ngIf="!productLoading">
+      <label class="campaign-picker-product" *ngFor="let product of availableProducts">
+        <input type="checkbox" [checked]="selectedProductIds.has(product.id)" [disabled]="isProductAdded(product.id)" (change)="toggleProduct(product, $any($event.target).checked)" />
+        <img *ngIf="product.imageUrl" [src]="product.imageUrl" [alt]="product.name" />
+        <span *ngIf="!product.imageUrl" class="campaign-product-fallback">📦</span>
+        <span><strong>{{ product.name }}</strong><small>{{ product.skuCount }} SKU · Tồn kho {{ product.stock | number }}</small></span>
+      </label>
+      <p *ngIf="!availableProducts.length && !productError" class="campaign-picker-message">Không tìm thấy sản phẩm.</p>
+    </div>
+
+    <div class="campaign-details-backdrop" *ngIf="viewingCampaign" (click)="viewingCampaign = null">
+      <section class="campaign-details-panel" role="dialog" aria-modal="true" aria-labelledby="campaign-details-title" (click)="$event.stopPropagation()">
+        <header><div><span class="modal-eyebrow">CHIẾN DỊCH · {{ viewingCampaign.id }}</span><h2 id="campaign-details-title">{{ viewingCampaign.name }}</h2></div><button type="button" aria-label="Đóng" (click)="viewingCampaign = null">×</button></header>
+        <div class="campaign-details-body">
+          <div class="campaign-details-grid"><div><span>Trạng thái</span><strong>{{ viewingCampaign.status }}</strong></div><div><span>Giảm giá</span><strong>{{ viewingCampaign.discountPercent ?? 0 }}%</strong></div><div><span>Bắt đầu</span><strong>{{ viewingCampaign.startAt }}</strong></div><div><span>Kết thúc</span><strong>{{ viewingCampaign.endAt }}</strong></div></div>
+          <section><h3>Mô tả chiến dịch</h3><p>{{ viewingCampaign.description || 'Chưa có mô tả.' }}</p></section>
+          <section><h3>Sản phẩm tham gia</h3>
+            <p *ngIf="!viewingCampaign.products?.length">{{ viewingCampaign.product || 'Chưa có sản phẩm.' }}</p>
+            <article class="campaign-details-product" *ngFor="let item of viewingCampaign.products">
+              <strong>{{ item.product.name }}</strong>
+              <div class="campaign-sku-viewport" *ngIf="item.skus.length"><table class="campaign-sku-table"><thead><tr><th>SKU</th><th>Phân loại</th><th>Giá Campaign</th><th>Số lượng áp dụng</th></tr></thead><tbody>
+                <tr *ngFor="let sku of item.skus" [class.campaign-sku-excluded]="!sku.included"><td>{{ sku.sku.sku_code }}</td><td>{{ skuVariant(sku.sku) }}</td><td>{{ campaignPrice(sku.sku.price, viewingCampaign.discountPercent ?? 0) | number }} đ</td><td>{{ sku.included ? sku.quantity : 'Không tham gia' }}</td></tr>
+              </tbody></table></div>
+            </article>
+          </section>
+        </div>
+        <footer><button type="button" class="button campaign-cancel-create" (click)="viewingCampaign = null">Đóng</button><button type="button" class="button campaign-add-product" (click)="editViewedCampaign()">Sửa chiến dịch</button></footer>
+      </section>
+    </div>
+    <footer><button type="button" class="button campaign-cancel-create" (click)="productPickerOpen = false">Hủy</button><button type="button" class="button campaign-save-create" [disabled]="productLoading || !selectedProductIds.size" (click)="addSelectedProducts()">Thêm sản phẩm</button></footer>
+  </section>
+</div>
