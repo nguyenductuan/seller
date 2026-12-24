@@ -17,8 +17,11 @@ export class AppComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly authService = inject(AuthService);
   isLoginRoute = false;
+  isOverviewRoute = false;
+  overviewMenuCollapsed = false;
 
   readonly navItems = [
+    { icon: '▦', label: 'Tổng quan kinh doanh', route: '/overview' },
     { icon: '▣', label: 'Quản lý Sản Phẩm', route: '/products' },
     { icon: '▤', label: 'Quản lý Doanh Thu', route: '/revenue' },
     { icon: '⚑', label: 'Quản lý Chiến Dịch', route: '/campaigns' },
@@ -29,9 +32,18 @@ export class AppComponent {
 
   constructor(router: Router) {
     this.isLoginRoute = router.url.startsWith('/login');
+    this.isOverviewRoute = router.url.startsWith('/overview');
     router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(event => this.isLoginRoute = event.urlAfterRedirects.startsWith('/login'));
+    ).subscribe(event => {
+      this.isLoginRoute = event.urlAfterRedirects.startsWith('/login');
+      this.isOverviewRoute = event.urlAfterRedirects.startsWith('/overview');
+      this.overviewMenuCollapsed = false;
+    });
+  }
+
+  toggleOverviewMenu(): void {
+    if (this.isOverviewRoute) this.overviewMenuCollapsed = !this.overviewMenuCollapsed;
   }
 }

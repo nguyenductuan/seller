@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CreateProductRequest, Product, ProductImage, ProductPage, ProductSku, ProductStatus } from './product.model';
+import { Observable } from 'rxjs';
+import { CreateProductRequest, Product, ProductImage, ProductPage, ProductStatus } from './product.model';
 import { ProductService } from './product.service';
 
 interface ProductSkuDraft {
@@ -50,7 +51,6 @@ export class ProductsPageComponent implements OnInit {
   pageInfo: ProductPage = { products: [], pageNo: 0, pageSize: 10, totalCount: 0, totalPage: 0 };
   modalMode: 'add' | 'view' | 'edit' | null = null;
   selectedProduct: Product | null = null;
-  draft = { name: '', category: '', skuCount: 1, stock: 0 };
   createTab: 'basic' | 'detail' | 'sales' = 'basic';
   createForm = this.emptyCreateForm();
   productAttributes: ProductAttributeDraft[] = [];
@@ -103,7 +103,6 @@ export class ProductsPageComponent implements OnInit {
 
   openAdd(): void {
     this.selectedProduct = null;
-    this.draft = { name: '', category: '', skuCount: 1, stock: 0 };
     this.createForm = this.emptyCreateForm();
     this.productAttributes = [];
     this.skuRows = [this.createSkuRow(1)];
@@ -113,15 +112,20 @@ export class ProductsPageComponent implements OnInit {
 
   openProduct(product: Product, mode: 'view' | 'edit'): void {
     this.selectedProduct = product;
-    this.draft = { name: product.name, category: product.category, skuCount: product.skuCount, stock: product.stock };
     this.modalMode = mode;
+    if (mode === 'edit' || mode === 'view') {
+      this.createForm = this.emptyCreateForm();
+      this.productAttributes = [];
+      this.skuRows = [this.createSkuRow(1)];
+      this.createTab = 'basic';
+    }
     this.detailLoading = true;
     this.detailError = '';
     this.productService.getById(product.id).subscribe({
       next: detail => {
         if (this.modalMode !== mode || this.selectedProduct?.id !== product.id) return;
         this.selectedProduct = detail;
-        this.draft = { name: detail.name, category: detail.category, skuCount: detail.skuCount, stock: detail.stock };
+        this.populateEditForm(detail);
         this.detailLoading = false;
       },
       error: error => {
@@ -135,13 +139,21 @@ export class ProductsPageComponent implements OnInit {
 
   saveProduct(): void {
     const mode = this.modalMode;
-    const name = (mode === 'add' ? this.createForm.name : this.draft.name).trim();
-    const category = this.draft.category;
-    if (!mode || mode === 'view' || !name || (mode === 'edit' && !category) || this.saving) return;
+    const name = this.createForm.name.trim();
+    if (!mode || mode === 'view' || !name || this.saving) return;
 
-    let request: CreateProductRequest;
+    let request$: Observable<void>;
     try {
-      request = mode === 'add' ? this.buildCreateRequest(name) : this.buildUpdateRequest(name, category);
+      if (mode === 'add') {
+        request$ = this.productService.create(this.buildCreateRequest(name));
+      } else {
+        const productId = this.selectedProduct?.id;
+        if (!productId) {
+          this.feedback = 'Không tìm thấy sản phẩm cần cập nhật.';
+          return;
+        }
+        request$ = this.productService.update(productId, this.buildUpdateRequest(name));
+      }
     } catch (error) {
       this.feedback = this.errorMessage(error);
       return;
@@ -149,19 +161,13 @@ export class ProductsPageComponent implements OnInit {
 
     this.saving = true;
     this.feedback = '';
-    const productId = this.selectedProduct?.id;
-    if (mode === 'edit' && !productId) {
-      this.feedback = 'Không tìm thấy sản phẩm cần cập nhật.';
-      this.saving = false;
-      return;
-    }
-    const request$ = mode === 'add'
-      ? this.productService.create(request)
-      : this.productService.update(productId ?? '', request);
     request$.subscribe({
       next: () => {
         this.saving = false;
-        this.feedback = mode === 'add' ? 'Đã thêm sản phẩm.' : 'Đã cập nhật sản phẩm.';
+        this.feedback = mode === 'add' ? 'Thêm sản phẩm thành công' : 'Cập nhật sản phẩm thành công';
+        window.setTimeout(() => {
+          this.feedback = '';
+        }, 3500);
         this.pageNo = mode === 'add' ? 0 : this.pageNo;
         this.closeModal();
         this.loadProducts();
@@ -238,10 +244,16 @@ export class ProductsPageComponent implements OnInit {
           typeProductIndex: typeProductVariants.length ? typeProductIndex : null
         })))
       : [{ attribute: '', typeProduct: '', attrIndex: null, typeProductIndex: null }];
-    this.skuRows = variants.map((variant, index) => ({
-      ...this.createSkuRow(index + 1),
-      ...variant
-    }));
+    this.skuRows = variants.map((variant, index) => {
+      const current = this.skuRows.find(row =>
+        row.attribute === variant.attribute && row.typeProduct === variant.typeProduct
+      );
+      return {
+        ...this.createSkuRow(index + 1),
+        ...current,
+        ...variant
+      };
+    });
   }
 
   applyQuickSkuValues(): void {
@@ -303,22 +315,25 @@ export class ProductsPageComponent implements OnInit {
     if (attributeGroups.length > 2) {
       throw new Error('API hiện hỗ trợ tối đa hai phân loại sản phẩm.');
     }
+    if (this.skuRows.some(row => !row.code.trim())) {
+      throw new Error('Vui lòng nhập mã SKU cho tất cả phân loại.');
+    }
     const attributes = (attributeGroups[0]?.values ?? []).map(value => ({ name: value }));
     const typeProducts = (attributeGroups[1]?.values ?? []).map(value => ({ name: value }));
-    const skus: ProductSku[] = this.skuRows.map(row => ({
+    const skus = this.skuRows.map(row => ({
       attribute: row.attribute.trim(),
-      type_product: row.typeProduct.trim(),
-      image_url: images[0]?.url ?? '',
-      sku_code: row.code,
+      typeProduct: row.typeProduct.trim(),
+      imageUrl: images[0]?.url ?? '',
+      skuCode: row.code.trim(),
       price: Number(row.price) || 0,
       stock: Number(row.stock) || 0,
-      weight_gram: String(row.weight ?? ''),
-      length_cm: String(row.length ?? ''),
-      width_cm: String(row.width ?? ''),
-      height_cm: String(row.height ?? ''),
+      weightGram: String(row.weight ?? ''),
+      lengthCm: String(row.length ?? ''),
+      widthCm: String(row.width ?? ''),
+      heightCm: String(row.height ?? ''),
       status: row.active ? 'ACTIVE' : 'INACTIVE',
       attrIndex: row.attrIndex !== null ? String(row.attrIndex) : '',
-      typeProductIndex: row.typeProductIndex
+      typeProductIndex: row.typeProductIndex ?? 0
     }));
     return {
       name,
@@ -327,29 +342,81 @@ export class ProductsPageComponent implements OnInit {
       images,
       medias: media,
       attributes,
-      attributes_name: attributeGroups[0]?.name ?? '',
-      type_products: typeProducts,
-      type_products_name: attributeGroups[1]?.name ?? '',
+      attributesName: attributeGroups[0]?.name ?? '',
+      typeProducts,
+      typeProductsName: attributeGroups[1]?.name ?? '',
       skus,
       status: 'PENDING'
     };
   }
 
-  private buildUpdateRequest(name: string, category: string): CreateProductRequest {
-    if (!this.selectedProduct) throw new Error('Không tìm thấy sản phẩm cần cập nhật.');
-    const product = this.selectedProduct;
+  private populateEditForm(product: Product): void {
     const api = product.api;
-    return {
-      name,
+    const attributeValues = api.jsonAttributes ?? api.attributes ?? [];
+    const typeProductValues = api.typeProducts ?? api.type_products ?? [];
+    const skuAttributes = [...new Set(product.skus.map(sku => sku.attribute).filter(Boolean))];
+    const skuTypeProducts = [...new Set(product.skus.map(sku => sku.typeProduct ?? sku.type_product).filter(Boolean))];
+    const attributes = attributeValues.map(item => item.name).filter(Boolean);
+    const typeProducts = typeProductValues.map(item => item.name).filter(Boolean);
+    const firstSku = product.skus[0];
+    const toNumber = (value: string | number | undefined): number | null => {
+      if (value === undefined || value === '') return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    };
+
+    this.createForm = {
+      ...this.emptyCreateForm(),
+      name: product.name,
       description: product.description,
-      stock: Number(api.stock ?? product.stock) || 0,
-      images: product.images,
-      medias: product.medias,
-      attributes: api.jsonAttributes ?? api.attributes ?? [],
-      attributes_name: api.jsonAttributesName ?? api.attributes_name ?? '',
-      type_products: api.typeProducts ?? api.type_products ?? [],
-      type_products_name: category,
-      skus: product.skus,
+      images: product.images.map(image => image.url).join('\n'),
+      videoUrl: product.medias.map(media => media.url).join('\n'),
+      stock: product.stock,
+      price: firstSku?.price ?? 0,
+      weight: toNumber(firstSku?.weightGram ?? firstSku?.weight_gram),
+      length: toNumber(firstSku?.lengthCm ?? firstSku?.length_cm),
+      width: toNumber(firstSku?.widthCm ?? firstSku?.width_cm),
+      height: toNumber(firstSku?.heightCm ?? firstSku?.height_cm)
+    };
+    this.productAttributes = [];
+    if (attributes.length || skuAttributes.length) {
+      this.productAttributes.push({
+        name: api.jsonAttributesName ?? api.attributesName ?? api.attributes_name ?? '',
+        values: attributes.length ? attributes : skuAttributes
+      });
+    }
+    if (typeProducts.length || skuTypeProducts.length) {
+      this.productAttributes.push({
+        name: api.typeProductsName ?? api.type_products_name ?? '',
+        values: typeProducts.length ? typeProducts : skuTypeProducts
+      });
+    }
+    this.skuRows = product.skus.length
+      ? product.skus.map((sku, index) => ({
+        ...this.createSkuRow(index + 1),
+        code: sku.skuCode ?? sku.sku_code ?? '',
+        attribute: sku.attribute,
+        typeProduct: sku.typeProduct ?? sku.type_product,
+        attrIndex: sku.attrIndex === undefined ? null : Number(sku.attrIndex),
+        typeProductIndex: sku.typeProductIndex ?? null,
+        price: sku.price,
+        stock: sku.stock,
+        weight: toNumber(sku.weightGram ?? sku.weight_gram),
+        length: toNumber(sku.lengthCm ?? sku.length_cm),
+        width: toNumber(sku.widthCm ?? sku.width_cm),
+        height: toNumber(sku.heightCm ?? sku.height_cm),
+        active: sku.status.toLocaleUpperCase('en') === 'ACTIVE'
+      }))
+      : [this.createSkuRow(1)];
+    this.createTab = 'basic';
+  }
+
+  private buildUpdateRequest(name: string): CreateProductRequest {
+    if (!this.selectedProduct) throw new Error('Không tìm thấy sản phẩm cần cập nhật.');
+    const request = this.buildCreateRequest(name);
+    const api = this.selectedProduct.api;
+    return {
+      ...request,
       status: api.status ?? 'ACTIVE'
     };
   }

@@ -5,10 +5,12 @@ import { ProductsPageComponent } from './features/products/products-page.compone
 import { WarehousesPageComponent } from './features/warehouses/warehouses-page.component';
 import { PlaceholderPageComponent } from './features/shared/placeholder-page.component';
 import { authGuard, guestGuard } from './core/auth.guard';
+import { OverviewPageComponent } from './features/overview/overview-page.component';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'products' },
+  { path: '', pathMatch: 'full', redirectTo: 'overview' },
   { path: 'login', loadComponent: () => import('./features/auth/login-page.component').then(module => module.LoginPageComponent), canActivate: [guestGuard], title: 'F2C Admin | Đăng nhập' },
+  { path: 'overview', component: OverviewPageComponent, canActivate: [authGuard], title: 'F2C Admin | Tổng quan kinh doanh' },
   { path: 'products', component: ProductsPageComponent, canActivate: [authGuard], title: 'F2C Admin | Sản phẩm' },
   { path: 'orders', component: OrdersPageComponent, canActivate: [authGuard], title: 'F2C Admin | Đơn hàng' },
   { path: 'campaigns', component: CampaignsPageComponent, canActivate: [authGuard], title: 'F2C Admin | Chiến dịch' },

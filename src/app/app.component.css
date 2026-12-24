@@ -3,6 +3,12 @@
 button,input,select { font:inherit; }
 button { cursor:pointer; }
 .app-shell { min-height:100vh; background:#f3f5f8; }
+.app-shell.overview-shell .topbar { height:68px; padding:0 24px 0 20px; background:#2d3a43; color:#fff; }
+.app-shell.overview-shell .menu-button { color:#eaf0f5; }
+.app-shell.overview-shell .sidebar { display:flex; top:68px; width:240px; padding-top:12px; }
+.app-shell.overview-shell .main-area { margin-left:240px; padding:68px 0 0; background:#fff; }
+.app-shell.overview-shell.overview-menu-collapsed .sidebar { display:none; }
+.app-shell.overview-shell.overview-menu-collapsed .main-area { margin-left:0; }
 .topbar { height:68px; position:fixed; inset:0 0 auto; z-index:5; display:flex; align-items:center; gap:26px; padding:0 24px 0 20px; background:#2d3a43; color:#fff; }
 .menu-button,.icon-button { border:0; background:none; color:#eaf0f5; }
 .menu-button { width:20px; padding:0; font-size:19px; }
@@ -128,11 +134,13 @@ h1 { margin:8px 0 5px; color:#172336; font-size:20px; letter-spacing:-.35px; }
 .pagination button { width:27px; height:27px; border:1px solid #e2e7ed; border-radius:4px; background:#fff; color:#8390a0; }
 .pagination button:disabled { cursor:default; opacity:.5; }
 .pagination .page-current { border-color:#2e70ce; background:#2e70ce; color:#fff; }
-.toast { position:fixed; z-index:10; right:25px; bottom:22px; max-width:calc(100vw - 32px); padding:12px 17px; border:1px solid #d8eee3; border-radius:7px; background:#f0fbf5; box-shadow:0 8px 24px rgba(25,47,39,.13); color:#24784d; font-size:12px; }
+.toast { position:fixed; z-index:40; top:78px; right:25px; max-width:calc(100vw - 32px); padding:12px 17px; border:1px solid #bfe8d2; border-radius:7px; background:#effaf4; box-shadow:0 8px 24px rgba(25,47,39,.13); color:#24784d; font-size:12px; }
 .modal-backdrop { position:fixed; z-index:20; inset:0; display:grid; place-items:center; padding:20px; background:rgba(19,30,43,.42); }
 .product-modal { width:min(100%,480px); overflow:hidden; border-radius:10px; background:#fff; box-shadow:0 20px 60px rgba(14,24,36,.2); }
 .modal-header { display:flex; justify-content:space-between; align-items:flex-start; padding:22px 24px 17px; border-bottom:1px solid #edf0f3; }
 .modal-header h2 { margin:6px 0 0; color:#253347; font-size:18px; }
+.warehouse-back-button { height:32px; padding:0 10px; border:0; border-radius:6px; background:#f3f5f7; color:#536579; font-size:13px; cursor:pointer; }
+.warehouse-back-button:hover { background:#e8edf3; color:#2e70ce; }
 .modal-close { width:28px; height:28px; border:0; border-radius:5px; background:#f3f5f7; color:#718091; font-size:21px; line-height:1; }
 .modal-body { display:flex; flex-direction:column; gap:14px; padding:20px 24px; }
 .modal-field { display:flex; flex-direction:column; gap:7px; color:#566375; font-size:11px; }
@@ -404,6 +412,8 @@ h1 { margin:8px 0 5px; color:#172336; font-size:20px; letter-spacing:-.35px; }
   .topbar { height:56px; padding:0 14px; }
   .sidebar { inset:56px auto 0 0; }
   .main-area { padding-top:68px; }
+  .app-shell.overview-shell .topbar { height:56px; padding:0 14px; }
+  .app-shell.overview-shell .sidebar { top:56px; }
   .page-heading { align-items:flex-start; }
   .summary-strip { gap:12px; padding:12px; }
   .summary-item { min-width:calc(50% - 10px); }

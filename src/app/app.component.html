@@ -1,6 +1,6 @@
-<div class="app-shell">
+<div class="app-shell" [class.overview-shell]="isOverviewRoute" [class.overview-menu-collapsed]="overviewMenuCollapsed">
   <header *ngIf="!isLoginRoute" class="topbar">
-    <button class="menu-button" aria-label="Mở menu">☰</button>
+    <button class="menu-button" aria-label="Thu gọn hoặc mở menu" [attr.aria-expanded]="!overviewMenuCollapsed" (click)="toggleOverviewMenu()">☰</button>
     <div class="top-actions">
       <button class="icon-button notification-button" aria-label="Thông báo">♧<span class="notification-dot"></span></button>
       <span class="user-avatar">{{ (authService.user$ | async)?.username?.charAt(0)?.toUpperCase() || 'U' }}</span>

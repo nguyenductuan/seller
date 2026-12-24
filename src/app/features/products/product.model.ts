@@ -9,14 +9,21 @@ export interface ProductImage {
 export interface ProductSku {
   attribute: string;
   type_product: string;
+  typeProduct?: string;
   image_url: string;
+  imageUrl?: string;
   sku_code: string;
+  skuCode?: string;
   price: number;
   stock: number;
   weight_gram: string;
+  weightGram?: string;
   length_cm: string;
+  lengthCm?: string;
   width_cm: string;
+  widthCm?: string;
   height_cm: string;
+  heightCm?: string;
   status: string;
   attrIndex?: string;
   typeProductIndex?: number | null;
@@ -56,6 +63,7 @@ export interface ProductApiItem {
   jsonMedias?: string | ProductImage[] | null;
   attributes?: { name: string }[] | null;
   jsonAttributes?: { name: string }[] | null;
+  attributesName?: string | null;
   attributes_name?: string | null;
   jsonAttributesName?: string | null;
   firstImage?: string | null;
@@ -78,16 +86,32 @@ export interface ProductApiItem {
 
 export interface CreateProductRequest {
   name: string;
-  description?: string;
-  stock?: number;
-  images?: ProductImage[];
-  medias?: ProductImage[];
-  attributes?: { name: string }[];
-  attributes_name?: string;
-  type_products?: { name: string }[];
-  type_products_name?: string;
-  skus?: ProductSku[];
-  status?: string;
+  description: string;
+  stock: number;
+  images: ProductImage[];
+  medias: ProductImage[];
+  attributes: { name: string }[];
+  attributesName: string;
+  typeProducts: { name: string }[];
+  typeProductsName: string;
+  skus: ProductSkuCreateRequest[];
+  status: string;
+}
+
+export interface ProductSkuCreateRequest {
+  attribute: string;
+  typeProduct: string;
+  imageUrl: string;
+  skuCode: string;
+  price: number;
+  stock: number;
+  weightGram: string;
+  lengthCm: string;
+  widthCm: string;
+  heightCm: string;
+  status: string;
+  attrIndex: string;
+  typeProductIndex: number;
 }
 
 export interface ProductListResponse {
