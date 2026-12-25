@@ -125,9 +125,9 @@
 .sku-table input:not([type=checkbox]) { width:100%; min-width:66px; height:30px; padding:0 7px; border:1px solid #dce2e9; border-radius:4px; outline:0; color:#354256; font:inherit; }
 .sku-table code { color:#536a87; font-family:Consolas,monospace; font-size:10px; }
 .sku-variant { min-width:120px; color:#39495e; font-weight:600; }
-.sku-active-toggle { position:relative; display:inline-flex; width:34px; height:19px; }
+.sku-active-toggle { position:relative; display:inline-flex; align-items:center; gap:5px; height:19px; white-space:nowrap; }
 .sku-active-toggle input { position:absolute; width:1px; height:1px; opacity:0; }
-.sku-toggle-label-text { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; clip-path:inset(50%); }
+.sku-toggle-label-text { color:#536174; font-size:10px; }
 .sku-toggle-slider { width:34px; height:19px; border-radius:12px; background:#c5ccd5; transition:background .15s; }
 .sku-toggle-slider:after { position:absolute; top:3px; left:3px; width:13px; height:13px; border-radius:50%; background:#fff; content:""; transition:transform .15s; }
 .sku-active-toggle input:checked + .sku-toggle-label-text + .sku-toggle-slider { background:#20a36a; }
