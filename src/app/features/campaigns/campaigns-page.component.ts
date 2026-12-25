@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { Campaign, CampaignProduct, CampaignStatus } from './campaign.model';
+import { Campaign, CampaignProduct, CampaignSku, CampaignSkuDetail, CampaignStatus } from './campaign.model';
 import { CampaignService } from './campaign.service';
 import { Product } from '../products/product.model';
 import { ProductService } from '../products/product.service';
@@ -17,8 +17,9 @@ export class CampaignsPageComponent implements OnInit {
   campaigns: Campaign[] = [];
   keyword = '';
   status = '';
-  readonly statuses: CampaignStatus[] = ['Đang diễn ra', 'Lưu nháp', 'Đã kết thúc', 'Bị từ chối'];
-  readonly pageSize = 10;
+  readonly statuses: CampaignStatus[] = ['Đang diễn ra', 'Chờ duyệt', 'Đã kết thúc', 'Bị từ chối'];
+  pageSize = 20;
+  readonly pageSizeOptions = [10, 20, 50];
   pageNo = 0;
   totalCount = 0;
   totalPage = 0;
@@ -48,6 +49,12 @@ export class CampaignsPageComponent implements OnInit {
 
   ngOnInit(): void { this.loadCampaigns(); }
 
+  get pageNumbers(): number[] {
+    const totalPages = Math.max(1, this.totalPage);
+    const start = Math.max(0, Math.min(this.pageNo - 2, totalPages - 5));
+    return Array.from({ length: Math.min(5, totalPages - start) }, (_, index) => start + index);
+  }
+
   loadCampaigns(resetPage = false): void {
     if (resetPage) this.pageNo = 0;
     this.listLoading = true;
@@ -74,6 +81,24 @@ export class CampaignsPageComponent implements OnInit {
     this.loadCampaigns();
   }
 
+  changePageSize(pageSize: number): void {
+    if (!this.pageSizeOptions.includes(pageSize) || pageSize === this.pageSize) return;
+    this.pageSize = pageSize;
+    this.pageNo = 0;
+    this.loadCampaigns();
+  }
+
+  setDiscountPercent(value: number | null): void {
+    this.discountPercent = value !== null && value > 100 ? 100 : value;
+  }
+
+  clampSkuQuantity(skuDraft: CampaignSku): void {
+    const stock = Number(skuDraft.sku.stock);
+    if (Number.isFinite(stock) && skuDraft.quantity > stock) {
+      skuDraft.quantity = stock;
+    }
+  }
+
   reset(): void {
     this.keyword = '';
     this.status = '';
@@ -83,6 +108,19 @@ export class CampaignsPageComponent implements OnInit {
   canFinish(campaign: Campaign): boolean {
     if (campaign.availableActions === undefined) return campaign.status !== 'Đã kết thúc';
     return campaign.availableActions.some(action => /FINISH|END/i.test(action));
+  }
+
+  canEdit(campaign: Campaign): boolean {
+    return campaign.availableActions?.some(action => /^EDIT$/i.test(action)) ?? false;
+  }
+
+  canCancel(campaign: Campaign): boolean {
+    return campaign.availableActions?.some(action => /^CANCEL_APPROVAL$/i.test(action)) ?? false;
+  }
+
+  canView(campaign: Campaign): boolean {
+    if (campaign.availableActions === undefined) return true;
+    return campaign.availableActions.some(action => /VIEW|DETAIL|READ/i.test(action));
   }
 
   canDelete(campaign: Campaign): boolean {
@@ -143,9 +181,9 @@ export class CampaignsPageComponent implements OnInit {
   searchProducts(): void {
     this.productLoading = true;
     this.productError = '';
-    this.productService.getAll(0, 20, this.productKeyword).subscribe({
-      next: page => {
-        this.availableProducts = page.products;
+    this.productService.getAllPages(20, this.productKeyword).subscribe({
+      next: products => {
+        this.availableProducts = products.filter(product => product.status === 'Đã duyệt');
         this.productLoading = false;
       },
       error: error => {
@@ -185,7 +223,7 @@ export class CampaignsPageComponent implements OnInit {
             product,
             skus: product.skus.map(sku => ({
               sku,
-              included: true,
+              active: sku.status.trim().toLocaleUpperCase('en') === 'ACTIVE',
               quantity: Math.min(Number(sku.stock) || 0, 1)
             }))
           }))
@@ -224,11 +262,11 @@ export class CampaignsPageComponent implements OnInit {
       this.createError = 'Vui lòng thêm ít nhất một sản phẩm vào chiến dịch.';
       return;
     }
-    const includedSkus = this.campaignProducts.flatMap(item => item.skus.filter(sku => sku.included));
-    if ((this.campaignProducts.length && !includedSkus.length) || includedSkus.some(item =>
+    const campaignSkus = this.campaignProducts.flatMap(item => item.skus);
+    if (!campaignSkus.length || campaignSkus.some(item =>
       !Number.isSafeInteger(item.quantity) || item.quantity <= 0 || item.quantity > Number(item.sku.stock)
     )) {
-      this.createError = 'Hãy chọn SKU tham gia và nhập số lượng áp dụng hợp lệ, không vượt tồn kho.';
+      this.createError = 'Hãy nhập số lượng áp dụng hợp lệ, không vượt tồn kho của SKU.';
       return;
     }
 
@@ -241,7 +279,7 @@ export class CampaignsPageComponent implements OnInit {
       product: this.campaignProducts.map(item => item.product.name).join(', '),
       startAt: this.campaignStart,
       endAt: this.campaignEnd,
-      status: 'Lưu nháp',
+      status: 'Chờ duyệt',
       products: this.campaignProducts
     };
     this.campaignService.create(campaign).subscribe({
@@ -260,6 +298,33 @@ export class CampaignsPageComponent implements OnInit {
 
   skuVariant(sku: Product['skus'][number]): string {
     return [sku.attribute, sku.type_product].filter(Boolean).join(' / ') || 'Mặc định';
+  }
+
+  skuStatusLabel(status: string | null | undefined): string {
+    switch (status?.toUpperCase()) {
+      case 'ACTIVE': return 'Đang hoạt động';
+      case 'INACTIVE':
+      case 'DISABLED': return 'Ngừng hoạt động';
+      case 'PENDING': return 'Chờ duyệt';
+      case 'REJECTED': return 'Bị từ chối';
+      case 'FINISHED': return 'Đã kết thúc';
+      default: return status || '—';
+    }
+  }
+
+  skuStatusClass(status: string | null | undefined): string {
+    switch (status?.toUpperCase()) {
+      case 'ACTIVE': return 'campaign-sku-status-active';
+      case 'INACTIVE':
+      case 'DISABLED': return 'campaign-sku-status-inactive';
+      case 'PENDING': return 'campaign-sku-status-pending';
+      case 'REJECTED': return 'campaign-sku-status-rejected';
+      default: return '';
+    }
+  }
+
+  campaignDetailSkuVariant(sku: CampaignSkuDetail): string {
+    return [sku.attribute, sku.typeProduct].filter(Boolean).join(' / ') || 'Mặc định';
   }
 
   campaignPrice(price: number, discountPercent = this.discountPercent ?? 0): number {

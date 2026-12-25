@@ -1,16 +1,34 @@
 import { Product, ProductSku } from '../products/product.model';
 
-export type CampaignStatus = 'Đang diễn ra' | 'Lưu nháp' | 'Đã kết thúc' | 'Bị từ chối';
+export type CampaignStatus = 'Đang diễn ra' | 'Chờ duyệt' | 'Đã kết thúc' | 'Bị từ chối';
 
 export interface CampaignSku {
   sku: ProductSku;
-  included: boolean;
+  active: boolean;
   quantity: number;
 }
 
 export interface CampaignProduct {
   product: Product;
   skus: CampaignSku[];
+}
+
+export interface CampaignProductDetail {
+  id?: string;
+  name: string;
+  skus: CampaignSkuDetail[];
+}
+
+export interface CampaignSkuDetail {
+  id?: string;
+  code: string;
+  attribute: string;
+  typeProduct: string;
+  price: number | null;
+  discountPrice: number | null;
+  stock: number | null;
+  campaignStock: number | null;
+  status: string;
 }
 
 export interface Campaign {
@@ -24,6 +42,7 @@ export interface Campaign {
   description?: string;
   discountPercent?: number;
   products?: CampaignProduct[];
+  productDetails?: CampaignProductDetail[];
   availableActions?: string[];
 }
 

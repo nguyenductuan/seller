@@ -81,7 +81,7 @@ app-root .app-shell .campaign-page .campaign-table { color:#344052; font-size:14
 app-root .app-shell .campaign-page .campaign-table th { height:44px; color:#465468; font-size:13px; }
 app-root .app-shell .campaign-page .campaign-table td { height:64px; }
 app-root .app-shell .campaign-page .campaign-status-pill { padding:5px 9px; font-size:12px; }
-app-root .app-shell .campaign-page .campaign-draft { background:#fff5e5; color:#8a5a08; }
+app-root .app-shell .campaign-page .campaign-pending { background:#fff5e5; color:#8a5a08; }
 app-root .app-shell .campaign-page .campaign-ended { background:#eef1f5; color:#566273; }
 app-root .app-shell .campaign-page .campaign-pagination { color:#596779; font-size:13px; }
 app-root .app-shell .campaign-page .campaign-pagination button { height:32px; padding:0 10px; color:#465468; font-size:13px; }
@@ -158,6 +158,18 @@ app-root .app-shell .order-table-viewport { overscroll-behavior:contain; }
 .campaign-sku-table tbody tr:last-child td { border-bottom:0; }
 .campaign-sku-table input[type=checkbox] { width:16px; height:16px; accent-color:#2e70ce; }
 .campaign-sku-table code { color:#465a76; font-family:Consolas,monospace; font-size:12px; }
+.campaign-sku-status { display:inline-block; padding:4px 7px; border-radius:5px; background:#eef1f5; color:#566273; font-size:11px; white-space:nowrap; }
+.campaign-sku-status-active { background:#e8f7ee; color:#17824d; }
+.campaign-sku-status-inactive { background:#eef1f5; color:#566273; }
+.campaign-sku-status-pending { background:#fff5e5; color:#8a5a08; }
+.campaign-sku-status-rejected { background:#fde9e9; color:#c33d3d; }
+.campaign-sku-status-toggle { position:relative; display:inline-flex; align-items:center; gap:6px; color:#536174; font-size:11px; white-space:nowrap; cursor:pointer; }
+.campaign-sku-status-toggle input { position:absolute; width:1px!important; height:1px!important; margin:0; opacity:0; }
+.campaign-sku-toggle-track { position:relative; width:34px; height:19px; flex:none; border-radius:12px; background:#c5ccd5; transition:background .15s; }
+.campaign-sku-toggle-track:after { position:absolute; top:3px; left:3px; width:13px; height:13px; border-radius:50%; background:#fff; content:""; transition:transform .15s; }
+.campaign-sku-status-toggle input:checked + .campaign-sku-toggle-track { background:#20a36a; }
+.campaign-sku-status-toggle input:checked + .campaign-sku-toggle-track:after { transform:translateX(15px); }
+.campaign-sku-status-toggle input:focus-visible + .campaign-sku-toggle-track { outline:2px solid #77a9ec; outline-offset:2px; }
 .campaign-discounted-price { color:#17824d; font-weight:700; white-space:nowrap; }
 .campaign-quantity-input { width:120px; height:34px; padding:0 9px; border:1px solid #dce2e9; border-radius:5px; outline:0; color:#344052; font:inherit; }
 .campaign-quantity-input:disabled { background:#f2f4f7; color:#8b96a4; }
@@ -195,15 +207,25 @@ app-root .app-shell .order-table-viewport { overscroll-behavior:contain; }
   .campaign-picker { max-height:calc(100vh - 20px); }
 }
 
-app-root .app-shell .campaign-page .campaign-name-heading { width:22%; }
-app-root .app-shell .campaign-page .campaign-date-heading { width:22%; }
-app-root .app-shell .campaign-page .campaign-status-heading { width:22%; }
-app-root .app-shell .campaign-page .campaign-action-heading { width:12%; }
+app-root .app-shell .campaign-page .campaign-name-heading { width:18%; }
+app-root .app-shell .campaign-page .campaign-date-heading { width:21%; }
+app-root .app-shell .campaign-page .campaign-status-heading { width:20%; }
+app-root .app-shell .campaign-page .campaign-action-heading { width:20%; }
 app-root .app-shell .campaign-page .campaign-action { padding:6px 4px; text-align:center; }
-.campaign-action-buttons { display:flex; align-items:center; justify-content:center; gap:5px; }
+.campaign-action-buttons { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; }
 .campaign-action-buttons button,.order-action-trigger { display:inline-grid; width:30px; height:30px; flex:none; place-items:center; padding:0; border:1px solid #e2e8ef; border-radius:6px; background:#fff; color:#526174; cursor:pointer; }
 .campaign-action-buttons button:hover,.order-action-trigger:hover { border-color:#a9c7ec; background:#f4f8fd; color:#2868b5; }
 .campaign-action-buttons svg,.order-action-trigger svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; }
+.campaign-action-buttons .campaign-edit-action { color:#2868b5; }
+.campaign-action-buttons .campaign-cancel-action { color:#bf3f4a; }
+.shared-pagination { display:flex; align-items:center; justify-content:flex-end; gap:6px; min-height:42px; padding:8px 5px; color:#152238; font-size:14px; }
+.shared-pagination .pagination-count { margin-right:auto; }
+.shared-pagination .pagination-controls { display:flex; align-items:center; gap:5px; }
+.shared-pagination .pagination-controls button { width:auto; min-width:34px; height:34px; padding:0 11px; border:1px solid #e0e5eb; border-radius:6px; background:#fff; color:#465468; font-size:14px; white-space:nowrap; }
+.shared-pagination .pagination-controls .page-number { min-width:36px; padding:0; }
+.shared-pagination .pagination-controls .page-current { border-color:#1684f8; background:#1684f8; color:#fff; }
+.shared-pagination .pagination-controls button:disabled { cursor:default; opacity:.5; }
+.shared-pagination select { height:34px; padding:0 9px; border:1px solid #dce1e6; border-radius:6px; background:#fff; color:#344052; font-size:14px; }
 .campaign-action-buttons .campaign-end-action { color:#a66a08; }
 .campaign-action-buttons .campaign-delete-action { color:#bf3f4a; }
 .campaign-action-buttons .campaign-delete-action:hover { border-color:#efb9bd; background:#fff5f5; color:#a92d39; }

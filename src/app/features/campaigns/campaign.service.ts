@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { defer, map, Observable } from 'rxjs';
-import { Campaign, CampaignApiItem, CampaignListResponse, CampaignPageInfo, CampaignProduct } from './campaign.model';
+import { Campaign, CampaignApiItem, CampaignListResponse, CampaignPageInfo, CampaignProduct, CampaignProductDetail, CampaignSkuDetail } from './campaign.model';
 
 interface CampaignMutationResponse {
   status?: number;
@@ -19,11 +19,12 @@ interface CreateCampaignRequest {
     productid: number;
     skus: {
       skuId: number;
+      attribute: string;
       discountPrice: number;
       price: number;
       image: string;
       stock_campaign: number;
-      status: string;
+      status: 'ACTIVE' | 'INACTIVE';
     }[];
   }[];
 }
@@ -80,16 +81,18 @@ export class CampaignService {
   }
 
   private mapCampaign(campaign: CampaignApiItem): Campaign {
+    const productDetails = this.mapProductDetails(campaign.product);
     return {
       id: String(campaign.id),
       name: campaign.name,
       image: '📦',
-      product: this.productNames(campaign.product),
+      product: productDetails.map(product => product.name).filter(Boolean).join(', ') || this.productNames(campaign.product),
       startAt: this.displayDate(campaign.startTime),
       endAt: this.displayDate(campaign.endTime),
       status: this.fromApiStatus(campaign.status),
       description: campaign.description ?? '',
       discountPercent: Number(campaign.discount ?? 0),
+      productDetails,
       availableActions: campaign.availableActions ?? undefined
     };
   }
@@ -98,14 +101,18 @@ export class CampaignService {
     const products = campaign.products ?? [];
     const requestProducts = products.map(item => ({
       productid: this.toId(item.product.id),
-      skus: item.skus.filter(sku => sku.included).map(sku => ({
-        skuId: this.skuId(sku),
-        discountPrice: Math.max(0, Math.round(sku.sku.price * (1 - (campaign.discountPercent ?? 0) / 100))),
-        price: sku.sku.price,
-        image: sku.sku.image_url || sku.sku.imageUrl || item.product.imageUrl || '',
-        stock_campaign: sku.quantity,
-        status: 'PENDING'
-      }))
+      skus: item.skus.map(sku => {
+        const status: 'ACTIVE' | 'INACTIVE' = sku.active ? 'ACTIVE' : 'INACTIVE';
+        return {
+          skuId: this.skuId(sku),
+          attribute: sku.sku.attribute,
+          discountPrice: Math.max(0, Math.round(sku.sku.price * (1 - (campaign.discountPercent ?? 0) / 100))),
+          price: sku.sku.price,
+          image: sku.sku.image_url || sku.sku.imageUrl || item.product.imageUrl || '',
+          stock_campaign: sku.quantity,
+          status
+        };
+      })
     })).filter(item => item.skus.length > 0);
 
     return {
@@ -131,9 +138,70 @@ export class CampaignService {
     }).filter(Boolean).join(', ');
   }
 
+  private mapProductDetails(value: unknown): CampaignProductDetail[] {
+    if (!Array.isArray(value)) return [];
+    return value.map((item): CampaignProductDetail | null => {
+      if (typeof item === 'string') return { name: item, skus: [] };
+      const record = this.asRecord(item);
+      if (!record) return null;
+      const product = this.asRecord(record['product']) ?? record;
+      const id = this.firstString(product, 'productid', 'productId', 'id') ||
+        this.firstString(record, 'productid', 'productId', 'id');
+      const name = this.firstString(product, 'name', 'productName', 'product_name') ||
+        this.firstString(record, 'name', 'productName', 'product_name') ||
+        (id ? `Sản phẩm ${id}` : 'Sản phẩm');
+      const skuValues = Array.isArray(record['skus'])
+        ? record['skus']
+        : Array.isArray(product['skus']) ? product['skus'] : [];
+      return {
+        id: id || undefined,
+        name,
+        skus: skuValues.map((skuValue): CampaignSkuDetail | null => {
+          const sku = this.asRecord(skuValue);
+          if (!sku) return null;
+          const skuId = this.firstString(sku, 'skuId', 'sku_id', 'id');
+          return {
+            id: skuId || undefined,
+            code: this.firstString(sku, 'skuCode', 'sku_code', 'code') || (skuId ? `SKU ${skuId}` : '—'),
+            attribute: this.firstString(sku, 'attribute'),
+            typeProduct: this.firstString(sku, 'typeProduct', 'type_product'),
+            price: this.firstNumber(sku, 'price'),
+            discountPrice: this.firstNumber(sku, 'discountPrice', 'discount_price'),
+            stock: this.firstNumber(sku, 'stock'),
+            campaignStock: this.firstNumber(sku, 'stock_campaign', 'stockCampaign', 'quantity'),
+            status: this.firstString(sku, 'status')
+          };
+        }).filter((sku): sku is CampaignSkuDetail => sku !== null)
+      };
+    }).filter((product): product is CampaignProductDetail => product !== null);
+  }
+
+  private asRecord(value: unknown): Record<string, unknown> | null {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : null;
+  }
+
+  private firstString(record: Record<string, unknown>, ...keys: string[]): string {
+    for (const key of keys) {
+      const value = record[key];
+      if (typeof value === 'string' || typeof value === 'number') return String(value);
+    }
+    return '';
+  }
+
+  private firstNumber(record: Record<string, unknown>, ...keys: string[]): number | null {
+    for (const key of keys) {
+      const value = record[key];
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+      if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value))) return Number(value);
+    }
+    return null;
+  }
+
   private fromApiStatus(status: string): Campaign['status'] {
     switch (status) {
-      case 'PENDING': return 'Lưu nháp';
+      case 'PENDING': return 'Chờ duyệt';
       case 'ACTIVE': return 'Đang diễn ra';
       case 'FINISHED': return 'Đã kết thúc';
       case 'REJECTED': return 'Bị từ chối';
@@ -143,7 +211,7 @@ export class CampaignService {
 
   private toApiStatus(status: string): string {
     switch (status) {
-      case 'Lưu nháp': return 'PENDING';
+      case 'Chờ duyệt': return 'PENDING';
       case 'Đang diễn ra': return 'ACTIVE';
       case 'Đã kết thúc': return 'FINISHED';
       case 'Bị từ chối': return 'REJECTED';

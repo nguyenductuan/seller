@@ -47,8 +47,9 @@ export class ProductsPageComponent implements OnInit {
   toDate = '';
   applied = false;
   pageNo = 0;
-  pageSize = 10;
-  pageInfo: ProductPage = { products: [], pageNo: 0, pageSize: 10, totalCount: 0, totalPage: 0 };
+  pageSize = 20;
+  readonly pageSizeOptions = [10, 20, 50];
+  pageInfo: ProductPage = { products: [], pageNo: 0, pageSize: 20, totalCount: 0, totalPage: 0 };
   modalMode: 'add' | 'view' | 'edit' | null = null;
   selectedProduct: Product | null = null;
   createTab: 'basic' | 'detail' | 'sales' = 'basic';
@@ -56,6 +57,11 @@ export class ProductsPageComponent implements OnInit {
   productAttributes: ProductAttributeDraft[] = [];
   skuRows: ProductSkuDraft[] = [this.createSkuRow(1)];
   feedback = '';
+  skuProductIdLoading = false;
+  skuProductIdError = '';
+  private skuProductId: number | null = null;
+  private skuProductIdRequestId = 0;
+  private initialFormSnapshot = '';
 
   constructor(private readonly productService: ProductService) {}
 
@@ -76,6 +82,20 @@ export class ProductsPageComponent implements OnInit {
 
   get categoryOptions(): string[] {
     return [...new Set([...this.categories, ...this.products.map(product => product.category).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'vi'));
+  }
+
+  get pageNumbers(): number[] {
+    const totalPages = Math.max(1, this.pageInfo.totalPage);
+    const start = Math.max(0, Math.min(this.pageNo - 2, totalPages - 5));
+    return Array.from({ length: Math.min(5, totalPages - start) }, (_, index) => start + index);
+  }
+
+  get displayedRangeStart(): number {
+    return this.filteredProducts.length ? this.pageNo * this.pageSize + 1 : 0;
+  }
+
+  get displayedRangeEnd(): number {
+    return Math.min(this.pageNo * this.pageSize + this.filteredProducts.length, this.pageInfo.totalCount);
   }
 
   applyFilters(): void {
@@ -101,23 +121,36 @@ export class ProductsPageComponent implements OnInit {
     this.loadProducts();
   }
 
+  changePageSize(pageSize: number): void {
+    if (!this.pageSizeOptions.includes(pageSize) || pageSize === this.pageSize) return;
+    this.pageSize = pageSize;
+    this.pageNo = 0;
+    this.loadProducts();
+  }
+
   openAdd(): void {
     this.selectedProduct = null;
+    this.skuProductId = null;
+    this.skuProductIdError = '';
     this.createForm = this.emptyCreateForm();
     this.productAttributes = [];
     this.skuRows = [this.createSkuRow(1)];
     this.createTab = 'basic';
     this.modalMode = 'add';
+    this.captureFormSnapshot();
+    this.loadNextProductId();
   }
 
   openProduct(product: Product, mode: 'view' | 'edit'): void {
     this.selectedProduct = product;
+    this.skuProductId = Number.isSafeInteger(Number(product.id)) ? Number(product.id) : null;
     this.modalMode = mode;
     if (mode === 'edit' || mode === 'view') {
       this.createForm = this.emptyCreateForm();
       this.productAttributes = [];
       this.skuRows = [this.createSkuRow(1)];
       this.createTab = 'basic';
+      this.captureFormSnapshot();
     }
     this.detailLoading = true;
     this.detailError = '';
@@ -140,7 +173,11 @@ export class ProductsPageComponent implements OnInit {
   saveProduct(): void {
     const mode = this.modalMode;
     const name = this.createForm.name.trim();
-    if (!mode || mode === 'view' || !name || this.saving) return;
+    if (!mode || mode === 'view' || !name || this.saving || this.skuProductIdLoading || this.skuProductIdError) return;
+    if (mode === 'add' && this.skuProductId === null) {
+      this.feedback = 'Chưa xác định được ID sản phẩm để tạo mã SKU.';
+      return;
+    }
 
     let request$: Observable<void>;
     try {
@@ -181,6 +218,7 @@ export class ProductsPageComponent implements OnInit {
   }
 
   deleteProduct(product: Product): void {
+    if (!window.confirm(`Bạn có chắc muốn xóa sản phẩm "${product.name}" không?`)) return;
     this.productService.delete(product.id).subscribe({
       next: () => {
         this.feedback = 'Đã xóa sản phẩm.';
@@ -251,7 +289,10 @@ export class ProductsPageComponent implements OnInit {
       return {
         ...this.createSkuRow(index + 1),
         ...current,
-        ...variant
+        ...variant,
+        code: this.modalMode === 'add' || !current?.code
+          ? this.createSkuCode(index + 1)
+          : current.code
       };
     });
   }
@@ -274,10 +315,21 @@ export class ProductsPageComponent implements OnInit {
   }
 
   closeModal(): void {
+    this.skuProductIdRequestId += 1;
+    this.skuProductIdLoading = false;
+    this.skuProductIdError = '';
+    this.skuProductId = null;
     this.modalMode = null;
     this.selectedProduct = null;
     this.detailLoading = false;
     this.detailError = '';
+  }
+
+  cancelModal(): void {
+    if ((this.modalMode === 'add' || this.modalMode === 'edit') &&
+      this.hasUnsavedChanges() &&
+      !window.confirm('Bạn có thay đổi chưa lưu. Bạn có chắc muốn hủy không?')) return;
+    this.closeModal();
   }
 
   formatNumber(value: number | null): string { return value === null ? '—' : value.toLocaleString('vi-VN'); }
@@ -298,6 +350,39 @@ export class ProductsPageComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  loadNextProductId(): void {
+    const requestId = ++this.skuProductIdRequestId;
+    this.skuProductIdLoading = true;
+    this.skuProductIdError = '';
+    this.productService.getAllPages().subscribe({
+      next: products => {
+        if (requestId !== this.skuProductIdRequestId || this.modalMode !== 'add') return;
+        const maxId = products.reduce((max, product) => {
+          const id = Number(product.id);
+          return Number.isSafeInteger(id) && id > max ? id : max;
+        }, 0);
+        this.skuProductId = maxId + 1;
+        this.skuRows = this.skuRows.map((row, index) => ({
+          ...row,
+          code: this.createSkuCode(index + 1)
+        }));
+        this.skuProductIdLoading = false;
+      },
+      error: error => {
+        if (requestId !== this.skuProductIdRequestId || this.modalMode !== 'add') return;
+        console.error('Không thể xác định ID tiếp theo cho sản phẩm.', error);
+        this.skuProductIdError = 'Không thể xác định ID sản phẩm để tạo mã SKU. Vui lòng thử lại.';
+        this.skuProductIdLoading = false;
+      }
+    });
+  }
+
+  private createSkuCode(index: number): string {
+    return this.skuProductId === null
+      ? ''
+      : `SKU_${this.skuProductId}_${String(index).padStart(3, '0')}`;
   }
 
   private buildCreateRequest(name: string): CreateProductRequest {
@@ -405,10 +490,27 @@ export class ProductsPageComponent implements OnInit {
         length: toNumber(sku.lengthCm ?? sku.length_cm),
         width: toNumber(sku.widthCm ?? sku.width_cm),
         height: toNumber(sku.heightCm ?? sku.height_cm),
-        active: sku.status.toLocaleUpperCase('en') === 'ACTIVE'
+        active: sku.status.trim().toLocaleUpperCase('en') === 'ACTIVE'
       }))
       : [this.createSkuRow(1)];
     this.createTab = 'basic';
+    this.captureFormSnapshot();
+  }
+
+  private captureFormSnapshot(): void {
+    this.initialFormSnapshot = this.currentFormSnapshot();
+  }
+
+  private hasUnsavedChanges(): boolean {
+    return this.currentFormSnapshot() !== this.initialFormSnapshot;
+  }
+
+  private currentFormSnapshot(): string {
+    return JSON.stringify({
+      form: this.createForm,
+      attributes: this.productAttributes,
+      skus: this.skuRows.map(({ code, ...sku }) => sku)
+    });
   }
 
   private buildUpdateRequest(name: string): CreateProductRequest {
@@ -468,7 +570,7 @@ export class ProductsPageComponent implements OnInit {
 
   private createSkuRow(index: number): ProductSkuDraft {
     return {
-      code: `SKU-${String(index).padStart(3, '0')}`,
+      code: this.createSkuCode(index),
       attribute: '',
       typeProduct: '',
       attrIndex: null,

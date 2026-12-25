@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { EMPTY, expand, map, Observable, reduce } from 'rxjs';
 import {
   CreateProductRequest,
   Product,
@@ -37,14 +37,26 @@ export class ProductService {
           throw new Error('API danh sách sản phẩm trả về dữ liệu không đúng định dạng.');
         }
         const pageInfo = page?.pageInfo;
+        const resolvedPageSize = pageInfo?.pageSize ?? pageSize;
+        const totalCount = pageInfo?.totalCount ?? items.length;
         return {
           products: items.map(product => this.mapProduct(product)),
           pageNo: pageInfo?.pageNo ?? pageNo,
-          pageSize: pageInfo?.pageSize ?? pageSize,
-          totalCount: pageInfo?.totalCount ?? items.length,
-          totalPage: pageInfo?.totalPage ?? (items.length ? 1 : 0)
+          pageSize: resolvedPageSize,
+          totalCount,
+          totalPage: pageInfo?.totalPage ?? Math.ceil(totalCount / resolvedPageSize)
         };
       })
+    );
+  }
+
+  getAllPages(pageSize = 20, keyword = ''): Observable<Product[]> {
+    return this.getAll(0, pageSize, keyword).pipe(
+      expand(page => {
+        const nextPage = page.pageNo + 1;
+        return nextPage < page.totalPage ? this.getAll(nextPage, page.pageSize, keyword) : EMPTY;
+      }),
+      reduce((products, page) => products.concat(page.products), [] as Product[])
     );
   }
 
@@ -102,7 +114,18 @@ export class ProductService {
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? value : timestamp.format(date).replace(',', '');
     };
-    const skus = product.skus ?? [];
+    const skus = (product.skus ?? []).map(sku => {
+      const skuId = sku.skuId ?? sku.sku_id ?? sku.id;
+      const skuCode = sku.sku_code || sku.skuCode || '';
+      return {
+        ...sku,
+        id: sku.id ?? skuId,
+        skuId,
+        sku_id: sku.sku_id ?? skuId,
+        sku_code: skuCode,
+        skuCode: sku.skuCode ?? skuCode
+      };
+    });
     const images = this.parseImages(product.images ?? product.jsonImages);
     const medias = this.parseImages(product.medias ?? product.jsonMedias);
     const category = product.typeProductsName || product.type_products_name ||

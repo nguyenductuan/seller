@@ -323,7 +323,7 @@ h1 { margin:8px 0 5px; color:#172336; font-size:20px; letter-spacing:-.35px; }
 .campaign-action-heading { width:8%; }
 .campaign-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .campaign-status-pill { display:inline-block; padding:4px 8px; border-radius:5px; background:#e8f3ff; color:#2680e8; font-size:9px; white-space:nowrap; }
-.campaign-draft { background:#fff8d9; color:#c1a600; }
+.campaign-pending { background:#fff8d9; color:#c1a600; }
 .campaign-ended { background:#e8f3ff; color:#2680e8; }
 .campaign-rejected { background:#fde9e9; color:#c33d3d; }
 .campaign-action { text-align:center; }

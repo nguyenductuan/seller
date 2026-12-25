@@ -1,5 +1,5 @@
 <section class="products-card" *ngIf="modalMode !== 'view'">
-  <div class="page-heading"><div><div class="eyebrow">QUẢN LÝ CỬA HÀNG <span>/</span> SẢN PHẨM</div><h1>Danh sách sản phẩm</h1></div></div>
+  <div class="page-heading"><h1>Danh sách sản phẩm</h1></div>
   <div class="filter-panel">
     <div class="filter-grid">
       <label class="filter-group search-filter"><span>Tên sản phẩm / ID</span><div class="input-wrap search-wrap"><input [(ngModel)]="keyword" placeholder="Nhập tên hoặc mã sản phẩm" (keyup.enter)="applyFilters()" /><span class="search-icon">⌕</span></div></label>
@@ -32,15 +32,17 @@
       <tr *ngIf="!loading && !loadError && !filteredProducts.length"><td colspan="9" class="empty-state">Không tìm thấy sản phẩm phù hợp.</td></tr>
     </tbody>
   </table></div>
-  <div class="table-footer"><span>Hiển thị <strong>{{ filteredProducts.length }}</strong> trên <strong>{{ pageInfo.totalCount }}</strong> sản phẩm</span><div class="pagination"><button aria-label="Trang trước" [disabled]="pageNo === 0 || loading" (click)="changePage(pageNo - 1)">‹</button><button class="page-current">{{ pageNo + 1 }} / {{ pageInfo.totalPage || 1 }}</button><button aria-label="Trang tiếp theo" [disabled]="pageNo + 1 >= pageInfo.totalPage || loading" (click)="changePage(pageNo + 1)">›</button></div></div>
+  <div class="table-footer shared-pagination"><span class="pagination-count">{{ displayedRangeStart }}-{{ displayedRangeEnd }} của {{ pageInfo.totalCount }} sản phẩm</span><div class="pagination pagination-controls"><button type="button" aria-label="Trang trước" [disabled]="pageNo === 0 || loading" (click)="changePage(pageNo - 1)">&lt; Trước</button><button *ngFor="let page of pageNumbers" type="button" class="page-number" [class.page-current]="page === pageNo" [attr.aria-current]="page === pageNo ? 'page' : null" [disabled]="loading" (click)="changePage(page)">{{ page + 1 }}</button><button type="button" aria-label="Trang tiếp theo" [disabled]="pageNo + 1 >= pageInfo.totalPage || loading" (click)="changePage(pageNo + 1)">Tiếp &gt;</button></div><select aria-label="Số sản phẩm trên mỗi trang" [ngModel]="pageSize" (ngModelChange)="changePageSize($event)"><option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }} / page</option></select></div>
 </section>
 <div class="toast" *ngIf="feedback">{{ feedback }}</div>
 <div class="create-product-backdrop" [class.product-detail-view]="modalMode === 'view'" *ngIf="modalMode === 'add' || modalMode === 'edit' || modalMode === 'view'">
   <section class="create-product-panel" [attr.role]="modalMode === 'view' ? null : 'dialog'" [attr.aria-modal]="modalMode === 'view' ? null : 'true'" aria-labelledby="create-product-title">
     <header class="create-product-header">
-      <div><span class="create-product-eyebrow">QUẢN LÝ SẢN PHẨM<span *ngIf="selectedProduct"> · {{ selectedProduct.id }}</span></span><h2 id="create-product-title">{{ modalMode === 'view' ? 'Chi tiết sản phẩm' : modalMode === 'edit' ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới' }}</h2></div>
-      <button *ngIf="modalMode === 'view' || modalMode === 'edit'" class="create-back" type="button" (click)="closeModal()">‹ Quay lại danh sách</button>
-      <button *ngIf="modalMode === 'add'" class="create-close" type="button" aria-label="Đóng" (click)="closeModal()">×</button>
+      <div class="create-product-title">
+        <button *ngIf="modalMode === 'view' || modalMode === 'edit'" class="create-back-icon" type="button" aria-label="Quay lại danh sách" (click)="cancelModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+        <h2 id="create-product-title">{{ modalMode === 'view' ? 'Chi tiết sản phẩm' : modalMode === 'edit' ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới' }}</h2>
+      </div>
+      <button *ngIf="modalMode === 'add'" class="create-close" type="button" aria-label="Đóng" (click)="cancelModal()">×</button>
     </header>
     <nav class="create-tabs" aria-label="Các bước tạo sản phẩm">
       <button type="button" [class.active]="createTab === 'basic'" (click)="setCreateTab('basic')">Thông tin cơ bản</button>
@@ -81,7 +83,7 @@
           <div class="attribute-card-heading"><div><strong>Phân loại hàng</strong></div></div>
           <div class="attribute-group" *ngFor="let attribute of productAttributes; let i = index">
             <div class="attribute-group-heading">
-              <strong>{{ attribute.name || ('Phân loại ' + (i + 1)) }}</strong>
+              <strong>Phân loại {{ i + 1 }}</strong>
               <label class="attribute-name-input"><input maxlength="100" [(ngModel)]="attribute.name" placeholder="Tên phân loại, ví dụ: Màu" (ngModelChange)="generateSkus()" [readonly]="modalMode === 'view'" /><span>{{ attribute.name.length }}/100</span></label>
               <button type="button" class="remove-attribute" [attr.aria-label]="'Xóa phân loại ' + (i + 1)" [disabled]="modalMode === 'view'" (click)="removeAttribute(i)">×</button>
             </div>
@@ -96,6 +98,8 @@
         </div>
         <div class="sku-management">
           <div class="sku-management-heading"><div><h4>Quản lý mã hàng hóa</h4><p>Cấu hình nhanh giá bán và tồn kho cho tất cả phân loại.</p></div></div>
+          <p *ngIf="skuProductIdLoading" class="product-detail-message">Đang xác định ID sản phẩm để tạo mã SKU...</p>
+          <p *ngIf="skuProductIdError" class="product-detail-message product-detail-error" role="alert">{{ skuProductIdError }} <button type="button" (click)="loadNextProductId()">Thử lại</button></p>
           <div class="sku-quick-fields" *ngIf="modalMode !== 'view'">
             <label class="create-field"><span>Giá bán (VND)</span><input type="number" min="0" [(ngModel)]="createForm.price" placeholder="Nhập giá" /></label>
             <label class="create-field"><span>Tồn kho</span><input type="number" min="0" [(ngModel)]="createForm.stock" placeholder="Nhập số lượng" /></label>
@@ -106,11 +110,11 @@
             <button type="button" class="button button-primary apply-sku-button" (click)="applyQuickSkuValues()">Áp dụng cho tất cả</button>
           </div>
           <div class="sku-table-scroll"><table class="sku-table"><thead><tr><th>{{ productAttributes.length > 0 ? productAttributes[0].name || 'Thuộc tính' : 'Thuộc tính' }}</th><th>{{ productAttributes.length > 1 ? productAttributes[1].name || 'Phân loại sản phẩm' : 'Phân loại sản phẩm' }}</th><th>Giá bán (VND)</th><th>Tồn kho</th><th>Cân nặng (gram)</th><th>Dài (cm)</th><th>Rộng (cm)</th><th>Cao (cm)</th><th>SKU sản phẩm</th><th>Trạng thái</th></tr></thead>
-            <tbody><tr *ngFor="let sku of skuRows"><td class="sku-variant">{{ sku.attribute || 'Mặc định' }}</td><td>{{ sku.typeProduct || 'Mặc định' }}</td><td><input type="number" min="0" [(ngModel)]="sku.price" aria-label="Giá bán SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.stock" aria-label="Tồn kho SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.weight" aria-label="Cân nặng SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.length" aria-label="Chiều dài SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.width" aria-label="Chiều rộng SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.height" aria-label="Chiều cao SKU" [readonly]="modalMode === 'view'" /></td><td><input type="text" [value]="sku.code" aria-label="Mã SKU sản phẩm" disabled /></td><td><label class="sku-active-toggle"><input type="checkbox" [(ngModel)]="sku.active" [disabled]="modalMode === 'view'" /><span class="sku-toggle-slider" aria-hidden="true"></span><span class="sku-toggle-label-text">Hoạt động</span></label></td></tr></tbody>
+            <tbody><tr *ngFor="let sku of skuRows"><td class="sku-variant">{{ sku.attribute || 'Mặc định' }}</td><td>{{ sku.typeProduct || 'Mặc định' }}</td><td><input type="number" min="0" [(ngModel)]="sku.price" aria-label="Giá bán SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.stock" aria-label="Tồn kho SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.weight" aria-label="Cân nặng SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.length" aria-label="Chiều dài SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.width" aria-label="Chiều rộng SKU" [readonly]="modalMode === 'view'" /></td><td><input type="number" min="0" [(ngModel)]="sku.height" aria-label="Chiều cao SKU" [readonly]="modalMode === 'view'" /></td><td><input type="text" [value]="sku.code" aria-label="Mã SKU sản phẩm" disabled /></td><td><label class="sku-active-toggle"><input type="checkbox" [(ngModel)]="sku.active" [disabled]="modalMode !== 'add' && modalMode !== 'edit'" [attr.aria-label]="'Trạng thái SKU ' + (sku.code || 'mới')" /><span class="sku-toggle-slider" aria-hidden="true"></span><span class="sku-toggle-label-text">Hoạt động</span></label></td></tr></tbody>
           </table></div>
         </div>
       </section>
     </div>
-    <footer class="create-product-footer"><span><b *ngIf="modalMode !== 'view'">*</b> <span *ngIf="modalMode === 'view'">Chế độ chỉ xem</span><span *ngIf="detailLoading">· Đang tải sản phẩm...</span><span *ngIf="detailError">· {{ detailError }}</span><span *ngIf="modalMode !== 'view'">Thông tin bắt buộc</span></span><div><button type="button" class="button button-cancel" (click)="closeModal()">{{ modalMode === 'view' || modalMode === 'edit' ? 'Quay lại danh sách' : 'Hủy' }}</button><button *ngIf="modalMode !== 'view'" type="button" class="button button-add" [disabled]="!createForm.name.trim() || saving || detailLoading || !!detailError" (click)="saveProduct()">{{ saving ? 'Đang lưu...' : 'Lưu sản phẩm' }}</button></div></footer>
+    <footer class="create-product-footer"><span><b *ngIf="modalMode !== 'view'">*</b> <span *ngIf="modalMode === 'view'">Chế độ chỉ xem</span><span *ngIf="detailLoading">· Đang tải sản phẩm...</span><span *ngIf="detailError">· {{ detailError }}</span><span *ngIf="modalMode !== 'view'">Thông tin bắt buộc</span></span><div><button *ngIf="modalMode === 'add'" type="button" class="button button-cancel" (click)="cancelModal()">Hủy</button><button *ngIf="modalMode !== 'view'" type="button" class="button button-add" [disabled]="!createForm.name.trim() || saving || detailLoading || !!detailError || skuProductIdLoading || !!skuProductIdError" (click)="saveProduct()">{{ saving ? 'Đang lưu...' : 'Lưu sản phẩm' }}</button></div></footer>
   </section>
 </div>
