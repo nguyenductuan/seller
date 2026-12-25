@@ -17,7 +17,13 @@ export class CampaignsPageComponent implements OnInit {
   campaigns: Campaign[] = [];
   keyword = '';
   status = '';
-  readonly statuses: CampaignStatus[] = ['Đang diễn ra', 'Lưu nháp', 'Đã kết thúc'];
+  readonly statuses: CampaignStatus[] = ['Đang diễn ra', 'Lưu nháp', 'Đã kết thúc', 'Bị từ chối'];
+  readonly pageSize = 10;
+  pageNo = 0;
+  totalCount = 0;
+  totalPage = 0;
+  listLoading = false;
+  listError = '';
   creating = false;
   productPickerOpen = false;
   productLoading = false;
@@ -33,7 +39,6 @@ export class CampaignsPageComponent implements OnInit {
   campaignStart = '';
   campaignEnd = '';
   campaignProducts: CampaignProduct[] = [];
-  editingCampaignId: string | null = null;
   viewingCampaign: Campaign | null = null;
 
   constructor(
@@ -41,20 +46,51 @@ export class CampaignsPageComponent implements OnInit {
     private readonly productService: ProductService
   ) {}
 
-  ngOnInit(): void { this.campaignService.getAll().subscribe(campaigns => this.campaigns = campaigns); }
+  ngOnInit(): void { this.loadCampaigns(); }
 
-  get filteredCampaigns(): Campaign[] {
-    const query = this.keyword.trim().toLocaleLowerCase('vi');
-    return this.campaigns.filter(campaign =>
-      (!query || campaign.name.toLocaleLowerCase('vi').includes(query) || campaign.product.toLocaleLowerCase('vi').includes(query) || campaign.id.toLocaleLowerCase('vi').includes(query)) &&
-      (!this.status || campaign.status === this.status)
-    );
+  loadCampaigns(resetPage = false): void {
+    if (resetPage) this.pageNo = 0;
+    this.listLoading = true;
+    this.listError = '';
+    this.campaignService.getAll(this.pageNo, this.pageSize, this.status, this.keyword).subscribe({
+      next: result => {
+        this.campaigns = result.campaigns;
+        this.pageNo = result.pageInfo.pageNo;
+        this.totalCount = result.pageInfo.totalCount;
+        this.totalPage = result.pageInfo.totalPage;
+        this.listLoading = false;
+      },
+      error: error => {
+        console.error('Không thể tải danh sách chiến dịch.', error);
+        this.listError = 'Không thể tải danh sách chiến dịch. Vui lòng thử lại.';
+        this.listLoading = false;
+      }
+    });
   }
 
-  reset(): void { this.keyword = ''; this.status = ''; }
+  changePage(pageNo: number): void {
+    if (pageNo < 0 || (this.totalPage > 0 && pageNo >= this.totalPage)) return;
+    this.pageNo = pageNo;
+    this.loadCampaigns();
+  }
+
+  reset(): void {
+    this.keyword = '';
+    this.status = '';
+    this.loadCampaigns(true);
+  }
+
+  canFinish(campaign: Campaign): boolean {
+    if (campaign.availableActions === undefined) return campaign.status !== 'Đã kết thúc';
+    return campaign.availableActions.some(action => /FINISH|END/i.test(action));
+  }
+
+  canDelete(campaign: Campaign): boolean {
+    if (campaign.availableActions === undefined) return true;
+    return campaign.availableActions.some(action => /DELETE|REMOVE/i.test(action));
+  }
 
   openCreate(): void {
-    this.editingCampaignId = null;
     this.campaignName = '';
     this.campaignDescription = '';
     this.discountPercent = 0;
@@ -69,41 +105,16 @@ export class CampaignsPageComponent implements OnInit {
     this.creating = false;
     this.productPickerOpen = false;
     this.createError = '';
-    this.editingCampaignId = null;
   }
 
   viewCampaign(campaign: Campaign): void {
     this.viewingCampaign = campaign;
   }
 
-  editViewedCampaign(): void {
-    const campaign = this.viewingCampaign;
-    if (!campaign) return;
-    this.viewingCampaign = null;
-    this.editCampaign(campaign);
-  }
-
-  editCampaign(campaign: Campaign): void {
-    this.editingCampaignId = campaign.id;
-    this.campaignName = campaign.name;
-    this.campaignDescription = campaign.description ?? '';
-    this.discountPercent = campaign.discountPercent ?? 0;
-    this.campaignStart = this.dateTimeInput(campaign.startAt);
-    this.campaignEnd = this.dateTimeInput(campaign.endAt);
-    this.campaignProducts = campaign.products?.map(item => ({
-      product: { ...item.product },
-      skus: item.skus.map(sku => ({ ...sku, sku: { ...sku.sku } }))
-    })) ?? [];
-    this.createError = '';
-    this.creating = true;
-  }
-
   endCampaign(campaign: Campaign): void {
     if (!window.confirm(`Bạn có chắc muốn kết thúc chiến dịch "${campaign.name}"?`)) return;
     this.campaignService.end(campaign.id).subscribe({
-      next: updated => {
-        this.campaigns = this.campaigns.map(item => item.id === updated.id ? updated : item);
-      },
+      next: () => this.loadCampaigns(),
       error: error => {
         console.error('Không thể kết thúc chiến dịch.', error);
         this.createError = 'Không thể kết thúc chiến dịch. Vui lòng thử lại.';
@@ -114,9 +125,7 @@ export class CampaignsPageComponent implements OnInit {
   deleteCampaign(campaign: Campaign): void {
     if (!window.confirm(`Bạn có chắc muốn xóa chiến dịch "${campaign.name}"?`)) return;
     this.campaignService.delete(campaign.id).subscribe({
-      next: () => {
-        this.campaigns = this.campaigns.filter(item => item.id !== campaign.id);
-      },
+      next: () => this.loadCampaigns(),
       error: error => {
         console.error('Không thể xóa chiến dịch.', error);
         this.createError = 'Không thể xóa chiến dịch. Vui lòng thử lại.';
@@ -211,7 +220,7 @@ export class CampaignsPageComponent implements OnInit {
       this.createError = 'Vui lòng chọn thời gian kết thúc sau thời gian bắt đầu.';
       return;
     }
-    if (!this.campaignProducts.length && !this.editingCampaignId) {
+    if (!this.campaignProducts.length) {
       this.createError = 'Vui lòng thêm ít nhất một sản phẩm vào chiến dịch.';
       return;
     }
@@ -224,31 +233,22 @@ export class CampaignsPageComponent implements OnInit {
     }
 
     this.saving = true;
-    const existingCampaign = this.campaigns.find(item => item.id === this.editingCampaignId);
     const campaign: Omit<Campaign, 'id'> = {
       name: this.campaignName.trim(),
       description: this.campaignDescription.trim(),
       discountPercent: this.discountPercent,
-      image: this.campaignProducts[0]?.product.image || existingCampaign?.image || '📦',
-      product: this.campaignProducts.length
-        ? this.campaignProducts.map(item => item.product.name).join(', ')
-        : existingCampaign?.product ?? '',
-      startAt: this.formatDate(this.campaignStart),
-      endAt: this.formatDate(this.campaignEnd),
-      status: existingCampaign?.status ?? 'Lưu nháp',
-      products: this.campaignProducts.length ? this.campaignProducts : existingCampaign?.products
+      image: this.campaignProducts[0]?.product.image || '📦',
+      product: this.campaignProducts.map(item => item.product.name).join(', '),
+      startAt: this.campaignStart,
+      endAt: this.campaignEnd,
+      status: 'Lưu nháp',
+      products: this.campaignProducts
     };
-    const save$ = this.editingCampaignId
-      ? this.campaignService.update({ ...campaign, id: this.editingCampaignId })
-      : this.campaignService.create(campaign);
-    save$.subscribe({
-      next: created => {
-        this.campaigns = this.editingCampaignId
-          ? this.campaigns.map(item => item.id === created.id ? created : item)
-          : [created, ...this.campaigns];
+    this.campaignService.create(campaign).subscribe({
+      next: () => {
         this.saving = false;
         this.creating = false;
-        this.editingCampaignId = null;
+        this.loadCampaigns(true);
       },
       error: error => {
         console.error('Không thể lưu chiến dịch.', error);
@@ -270,14 +270,4 @@ export class CampaignsPageComponent implements OnInit {
     return this.campaignProducts[0]?.skus[0]?.sku.price ?? 1000000;
   }
 
-  private formatDate(value: string): string {
-    const [year, month, day] = value.slice(0, 10).split('-');
-    return `${day}/${month}/${year}`;
-  }
-
-  private dateTimeInput(value: string): string {
-    if (value.includes('T')) return value.slice(0, 16);
-    const [day, month, year] = value.split('/');
-    return year && month && day ? `${year}-${month}-${day}T00:00` : '';
-  }
 }

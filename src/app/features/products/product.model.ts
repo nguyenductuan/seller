@@ -7,6 +7,9 @@ export interface ProductImage {
 }
 
 export interface ProductSku {
+  id?: number;
+  skuId?: number;
+  sku_id?: number;
   attribute: string;
   type_product: string;
   typeProduct?: string;

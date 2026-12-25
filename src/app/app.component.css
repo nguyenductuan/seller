@@ -306,7 +306,7 @@ h1 { margin:8px 0 5px; color:#172336; font-size:20px; letter-spacing:-.35px; }
 .campaign-search input,.campaign-status-filter select { height:24px; padding:0 9px; border:1px solid #d9dde2; border-radius:4px; background:#fff; color:#4d5968; font-size:10px; outline:0; }
 .campaign-search input { width:100%; padding-right:30px; }
 .campaign-search input::placeholder { color:#abb4bf; }
-.campaign-search span { position:absolute; top:2px; right:8px; color:#9da7b3; font-size:17px; }
+.campaign-search button { position:absolute; top:0; right:5px; width:22px; height:24px; padding:0; border:0; background:transparent; color:#9da7b3; font-size:17px; }
 .campaign-status-filter select { width:110px; }
 .campaign-toolbar-actions { display:flex; align-items:center; gap:6px; margin-left:auto; }
 .campaign-toolbar-actions .button { height:24px; padding:0 9px; font-size:9px; font-weight:500; }
@@ -325,14 +325,14 @@ h1 { margin:8px 0 5px; color:#172336; font-size:20px; letter-spacing:-.35px; }
 .campaign-status-pill { display:inline-block; padding:4px 8px; border-radius:5px; background:#e8f3ff; color:#2680e8; font-size:9px; white-space:nowrap; }
 .campaign-draft { background:#fff8d9; color:#c1a600; }
 .campaign-ended { background:#e8f3ff; color:#2680e8; }
+.campaign-rejected { background:#fde9e9; color:#c33d3d; }
 .campaign-action { text-align:center; }
 .campaign-action button { border:0; background:transparent; color:#7a8795; font-size:17px; }
 .campaign-pagination { display:flex; align-items:center; justify-content:flex-end; gap:6px; padding:9px 5px; color:#657183; font-size:10px; }
 .campaign-pagination > span:first-child { margin-right:auto; }
+.campaign-pagination .campaign-current-page { min-width:38px; text-align:center; }
 .campaign-pagination button { height:24px; padding:0 8px; border:1px solid #e0e5eb; border-radius:4px; background:#fff; color:#4e5b6d; font-size:10px; }
 .campaign-pagination button:disabled { color:#aeb7c1; }
-.campaign-pagination .campaign-page-number { min-width:24px; padding:0 5px; }
-.campaign-pagination .campaign-page-number:first-of-type { border-color:#1684f8; background:#1684f8; color:white; }
 .warehouse-page { min-height:calc(100vh - 82px); color:#1d2939; font-size:11px; }
 .warehouse-page > h1 { margin:0 0 11px; font-size:15px; }
 .warehouse-search-panel,.warehouse-list-panel { margin-bottom:12px; padding:12px; background:#fff; box-shadow:0 2px 4px rgba(20,35,50,.18); }

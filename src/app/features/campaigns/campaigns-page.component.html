@@ -2,7 +2,7 @@
   <section class="campaign-create-page">
     <header class="campaign-create-heading">
       <button type="button" class="campaign-back-button" (click)="cancelCreate()">‹ Danh sách chiến dịch</button>
-      <h1>{{ editingCampaignId ? 'Chỉnh sửa chiến dịch' : 'Tạo mới chiến dịch' }}</h1>
+      <h1>Tạo mới chiến dịch</h1>
       <p>Thiết lập thông tin và chọn SKU tham gia chiến dịch.</p>
     </header>
 
@@ -62,7 +62,7 @@
     <p *ngIf="createError" class="campaign-create-error" role="alert">{{ createError }}</p>
     <footer class="campaign-create-footer">
       <button type="button" class="button campaign-cancel-create" (click)="cancelCreate()">Hủy</button>
-      <button type="button" class="button campaign-save-create" [disabled]="saving" (click)="saveCampaign()">{{ saving ? 'Đang lưu...' : editingCampaignId ? 'Lưu thay đổi' : 'Tạo chiến dịch' }}</button>
+      <button type="button" class="button campaign-save-create" [disabled]="saving" (click)="saveCampaign()">{{ saving ? 'Đang lưu...' : 'Tạo chiến dịch' }}</button>
     </footer>
   </section>
 </ng-container>
@@ -71,21 +71,21 @@
   <section class="campaign-page">
     <header class="campaign-page-heading"><h1>Danh sách chiến dịch</h1></header>
     <div class="campaign-toolbar">
-      <label class="campaign-search"><input [(ngModel)]="keyword" placeholder="Tìm kiếm chiến dịch" aria-label="Tìm kiếm chiến dịch" /><span>⌕</span></label>
-      <label class="campaign-status-filter"><select [(ngModel)]="status" aria-label="Lọc trạng thái chiến dịch"><option value="">Trạng thái</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option></select></label>
+      <label class="campaign-search"><input [(ngModel)]="keyword" placeholder="Tìm kiếm chiến dịch" aria-label="Tìm kiếm chiến dịch" (keyup.enter)="loadCampaigns(true)" /><button type="button" aria-label="Tìm kiếm" (click)="loadCampaigns(true)">⌕</button></label>
+      <label class="campaign-status-filter"><select [(ngModel)]="status" aria-label="Lọc trạng thái chiến dịch" (ngModelChange)="loadCampaigns(true)"><option value="">Trạng thái</option><option *ngFor="let item of statuses" [value]="item">{{ item }}</option></select></label>
       <div class="campaign-toolbar-actions"><button class="button campaign-create" (click)="openCreate()"><span>＋</span> Thêm chiến dịch</button></div>
     </div>
+    <p *ngIf="listError" class="campaign-create-error" role="alert">{{ listError }} <button type="button" (click)="loadCampaigns()">Thử lại</button></p>
     <p *ngIf="createError" class="campaign-create-error" role="alert">{{ createError }}</p>
     <div class="table-viewport campaign-table-viewport"><table class="campaign-table">
       <thead><tr><th class="campaign-name-heading">Tên chiến dịch</th><th class="campaign-date-heading">Thời gian bắt đầu</th><th class="campaign-date-heading">Thời gian kết thúc</th><th class="campaign-status-heading">Trạng thái</th><th class="campaign-action-heading">Thao tác</th></tr></thead>
-      <tbody><tr *ngFor="let campaign of filteredCampaigns"><td class="campaign-name">{{ campaign.name }}</td><td>{{ campaign.startAt }}</td><td>{{ campaign.endAt }}</td><td><span class="campaign-status-pill" [ngClass]="{'campaign-running':campaign.status==='Đang diễn ra','campaign-draft':campaign.status==='Lưu nháp','campaign-ended':campaign.status==='Đã kết thúc'}">{{ campaign.status }}</span></td><td class="campaign-action"><div class="campaign-action-buttons">
+      <tbody><tr *ngIf="listLoading"><td colspan="5" class="empty-state">Đang tải danh sách chiến dịch...</td></tr><tr *ngFor="let campaign of campaigns"><td class="campaign-name">{{ campaign.name }}</td><td>{{ campaign.startAt }}</td><td>{{ campaign.endAt }}</td><td><span class="campaign-status-pill" [ngClass]="{'campaign-running':campaign.status==='Đang diễn ra','campaign-draft':campaign.status==='Lưu nháp','campaign-ended':campaign.status==='Đã kết thúc','campaign-rejected':campaign.status==='Bị từ chối'}">{{ campaign.status }}</span></td><td class="campaign-action"><div class="campaign-action-buttons">
         <button type="button" title="Xem chi tiết" aria-label="Xem chi tiết chiến dịch" (click)="viewCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></button>
-        <button type="button" title="Sửa chiến dịch" aria-label="Sửa chiến dịch" (click)="editCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.2 5.1 4.7 4.7M4 20l4.1-.9L19.5 7.7a2.5 2.5 0 0 0-3.5-3.5L4.9 15.3 4 20Z"></path><path d="M13 20h7"></path></svg></button>
-        <button *ngIf="campaign.status !== 'Đã kết thúc'" type="button" class="campaign-end-action" title="Kết thúc chiến dịch" aria-label="Kết thúc chiến dịch" (click)="endCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg></button>
-        <button type="button" class="campaign-delete-action" title="Xóa chiến dịch" aria-label="Xóa chiến dịch" (click)="deleteCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg></button>
-      </div></td></tr><tr *ngIf="!filteredCampaigns.length"><td colspan="5" class="empty-state">Không tìm thấy chiến dịch phù hợp.</td></tr></tbody>
+        <button *ngIf="canFinish(campaign)" type="button" class="campaign-end-action" title="Kết thúc chiến dịch" aria-label="Kết thúc chiến dịch" (click)="endCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg></button>
+        <button *ngIf="canDelete(campaign)" type="button" class="campaign-delete-action" title="Xóa chiến dịch" aria-label="Xóa chiến dịch" (click)="deleteCampaign(campaign)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg></button>
+      </div></td></tr><tr *ngIf="!listLoading && !campaigns.length"><td colspan="5" class="empty-state">Không tìm thấy chiến dịch phù hợp.</td></tr></tbody>
     </table></div>
-    <div class="campaign-pagination"><span>Hiển thị {{ filteredCampaigns.length ? 1 : 0 }}-{{ filteredCampaigns.length }} trên 647 chiến dịch</span><button disabled>‹ Trước</button><button class="campaign-page-number">1</button><button class="campaign-page-number">2</button><button class="campaign-page-number">3</button><button class="campaign-page-number">4</button><button class="campaign-page-number">5</button><span>…</span><button class="campaign-page-number">65</button><button>Tiếp &gt;</button></div>
+    <div class="campaign-pagination"><span>Hiển thị {{ totalCount ? pageNo * pageSize + 1 : 0 }}-{{ totalCount ? pageNo * pageSize + campaigns.length : 0 }} trên {{ totalCount }} chiến dịch</span><button type="button" [disabled]="listLoading || pageNo <= 0" (click)="changePage(pageNo - 1)">‹ Trước</button><span class="campaign-current-page">{{ totalPage ? pageNo + 1 : 0 }} / {{ totalPage }}</span><button type="button" [disabled]="listLoading || pageNo + 1 >= totalPage" (click)="changePage(pageNo + 1)">Tiếp &gt;</button></div>
   </section>
 </ng-template>
 
@@ -121,7 +121,7 @@
             </article>
           </section>
         </div>
-        <footer><button type="button" class="button campaign-cancel-create" (click)="viewingCampaign = null">‹ Quay lại danh sách</button><button type="button" class="button campaign-add-product" (click)="editViewedCampaign()">Sửa chiến dịch</button></footer>
+        <footer><button type="button" class="button campaign-cancel-create" (click)="viewingCampaign = null">‹ Quay lại danh sách</button></footer>
       </section>
     </div>
     <footer><button type="button" class="button campaign-cancel-create" (click)="productPickerOpen = false">Hủy</button><button type="button" class="button campaign-save-create" [disabled]="productLoading || !selectedProductIds.size" (click)="addSelectedProducts()">Thêm sản phẩm</button></footer>
