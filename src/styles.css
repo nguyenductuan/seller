@@ -172,8 +172,10 @@ app-root .app-shell .order-table-viewport { overscroll-behavior:contain; }
 .campaign-picker > header h2 { margin:0; color:#253347; font-size:18px; }
 .campaign-picker > header p { margin:5px 0 0; color:#718093; font-size:13px; }
 .campaign-picker > header > button { width:30px; height:30px; border:0; border-radius:5px; background:#f3f5f7; color:#536073; font-size:21px; }
-.campaign-picker-search { display:flex; gap:8px; padding:14px 20px; }
-.campaign-picker-search input { flex:1; min-width:0; height:38px; padding:0 11px; border:1px solid #dce2e9; border-radius:5px; outline:0; color:#344052; font:inherit; }
+.campaign-picker-search { display:flex; flex-direction:column; gap:6px; padding:14px 20px; }
+.campaign-picker-search > label { color:#536073; font-size:12px; }
+.campaign-picker-search-controls { display:flex; gap:8px; }
+.campaign-picker-search-controls input { flex:1; min-width:0; height:38px; padding:0 11px; border:1px solid #dce2e9; border-radius:5px; outline:0; color:#344052; font:inherit; }
 .campaign-picker-search .button { height:38px; border:0; background:#2e70ce; color:#fff; font-size:13px; }
 .campaign-picker-list { min-height:130px; overflow:auto; padding:0 20px; overscroll-behavior:contain; }
 .campaign-picker-product { display:flex; align-items:center; gap:12px; min-height:66px; padding:9px 5px; border-bottom:1px solid #edf0f3; cursor:pointer; }

@@ -92,7 +92,10 @@
 <div class="campaign-picker-backdrop" *ngIf="productPickerOpen" (click)="productPickerOpen = false">
   <section class="campaign-picker" role="dialog" aria-modal="true" aria-labelledby="campaign-picker-title" (click)="$event.stopPropagation()">
     <header><div><h2 id="campaign-picker-title">Thêm sản phẩm vào chiến dịch</h2><p>Chọn một hoặc nhiều sản phẩm.</p></div><button type="button" aria-label="Đóng" (click)="productPickerOpen = false">×</button></header>
-    <div class="campaign-picker-search"><input [(ngModel)]="productKeyword" placeholder="Tìm theo tên hoặc mã sản phẩm" (keyup.enter)="searchProducts()" /><button type="button" class="button" (click)="searchProducts()">Tìm kiếm</button></div>
+    <div class="campaign-picker-search">
+      <label for="campaign-product-search">Tìm theo tên hoặc mã sản phẩm</label>
+      <div class="campaign-picker-search-controls"><input id="campaign-product-search" [(ngModel)]="productKeyword" placeholder="Nhập tên hoặc mã sản phẩm" (keyup.enter)="searchProducts()" /><button type="button" class="button" (click)="searchProducts()">Tìm kiếm</button></div>
+    </div>
     <p *ngIf="productLoading" class="campaign-picker-message">Đang tải sản phẩm...</p>
     <p *ngIf="productError" class="campaign-create-error" role="alert">{{ productError }}</p>
     <div class="campaign-picker-list" *ngIf="!productLoading">
